@@ -24,7 +24,15 @@ class FileAcceptanceLoader
   def cases
     Dir[File.join(ROOT, "cases/*.toml")].sort.flat_map do |path|
       Tomlrb.load_file(path).fetch("case").flat_map do |entry|
-        [entry.fetch("fixture"), *entry["variants"]].each_with_index.filter_map do |fixture, i|
+        inputs = [entry.fetch("fixture"), *entry["variants"]]
+        if entry.dig("expect", "decision") == "by_policy:require_antivirus"
+          next [] unless policy.fetch("require_antivirus")
+
+          selected = inputs.index { |input| allowed?(input) }
+          raise "No allowed antivirus carrier for #{entry['id']}" unless selected
+        end
+        inputs.each_with_index.filter_map do |fixture, i|
+          next if selected && i != selected
           next unless applicable?(entry, fixture)
 
           item = entry.except("variants").merge("fixture" => fixture, "variant" => i + 1)
@@ -64,7 +72,25 @@ class FileAcceptanceLoader
     path
   end
 
+  def batch_paths(fixture, count)
+    raise "Generate with --scale" unless manifest["scale"]
+    raise "Generate extra batch members for this limit" unless (2..101).cover?(count)
+
+    paths = [path_for(fixture)]
+    1.upto(count - 1) do |i|
+      key = format("batch_%03d.%s", i, manifest.fetch("format"))
+      paths << path_for("generator" => key)
+    end
+    raise "Batch member exceeds file limit" if paths.any? { |p| File.size(p) > policy.fetch("max_file_bytes") }
+    raise "Duplicate batch data" unless paths.map { |p| Digest::SHA256.file(p).hexdigest }.uniq.size == count
+
+    paths
+  end
+
   def allowed?(fixture)
+    if fixture["declared_mime"] == "text/csv"
+      return false unless policy.fetch("allowed_csv_encodings", ["UTF-8"]).include?(fixture.fetch("csv_encoding", "UTF-8"))
+    end
     ext = File.extname(fixture.fetch("upload_filename")).delete_prefix(".").downcase
     policy.fetch("allowed_mime_types").include?(fixture.fetch("declared_mime")) &&
       (ext.empty? ? policy.fetch("allow_extensionless") : policy.fetch("allowed_extensions").include?(ext))
@@ -88,7 +114,7 @@ class FileAcceptanceLoader
       case key
       when "require_antivirus"
         checks["require_scan_evidence"] = value
-        rule = value ? "reject" : "accept_or_clean_reject"
+        rule = "reject"
       when "max_batch_files"
         checks["batch_count"] = value + fixture.fetch("batch_delta")
         rule = "reject" if checks["batch_count"] > value
@@ -109,15 +135,31 @@ class FileAcceptanceLoader
              else
                manifest.fetch("fixtures")[fixture["generator"]]&.fetch("bytes") || fixture.fetch("bytes")
              end
-      rule = "reject" unless allowed?(fixture) && fixture["upload_filename"].bytesize <= policy.fetch("max_filename_bytes")
+      if !allowed?(fixture)
+        rule = "reject"
+        checks["expected_error_bucket"] = "unsupported_format" if checks.key?("expected_error_bucket")
+      elsif fixture["upload_filename"].bytesize > policy.fetch("max_filename_bytes")
+        if policy.fetch("filename_overflow_policy") == "truncate" && rule != "reject"
+          checks["max_stored_filename_bytes"] = policy["max_filename_bytes"]
+          checks["stored_filename_utf8_valid"] = checks["preserve_extension"] = true
+        else
+          rule = "reject"
+        end
+      end
       rule = "reject" if size && size > policy.fetch("max_file_bytes")
-      if checks["strip_gps_exif"]
-        checks["strip_gps_exif"] = checks["normalize_orientation"] = policy.fetch("strip_exif_metadata")
-        checks["byte_fidelity_sha256"] = !checks["strip_gps_exif"]
+      if checks["strip_gps_exif"] || checks["normalize_orientation"]
+        sanitize = policy.fetch("strip_exif_metadata")
+        checks["strip_gps_exif"] = sanitize if checks.key?("strip_gps_exif")
+        checks["normalize_orientation"] = sanitize if checks.key?("normalize_orientation")
+        checks["byte_fidelity_sha256"] = !sanitize
       end
       checks["storage_object_created"] = false if rule == "reject"
     end
-    checks.delete("byte_fidelity_sha256") if rule == "reject"
+    if rule == "reject"
+      checks.delete("byte_fidelity_sha256")
+    else
+      checks.delete("expected_error_bucket")
+    end
     checks["decision"] = rule.start_with?("by_") ? "accept" : rule
     checks
   end

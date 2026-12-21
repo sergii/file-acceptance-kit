@@ -16,9 +16,11 @@
 
 - **Власник** · Команда витрат і фінанси
 - **Доступ** · Автор витрати та уповноважені перевіряльники в межах компанії
+- **Довга назва** · скоротити зі збереженням розширення
+- **Видача** · завантаження як вкладення
 - **Результат** · Фото у правильній орієнтації без GPS, прев’ю до 320 і 1200 px за довшою стороною без збільшення. Для PDF зберегти байти й показати першу сторінку окремо.
 - **Строк** · Фінанси визначають початок відліку та строк за типом документа і країною. До погодження запуск заблоковано.
-- **Приклади** · [FMT-001](../../cases/01_baseline_formats.toml), [FMT-004](../../cases/01_baseline_formats.toml), [FMT-006](../../cases/01_baseline_formats.toml), [FMT-007](../../cases/01_baseline_formats.toml), [FNAME-003](../../cases/02_filenames_encoding.toml), [SEC-006](../../cases/03_spoofing_security.toml), [SEC-007](../../cases/03_spoofing_security.toml), [SCALE-002](../../cases/05_boundaries_scale.toml), [SCALE-003](../../cases/05_boundaries_scale.toml), [SCALE-006](../../cases/05_boundaries_scale.toml), [LIFE-005](../../cases/06_lifecycle_authz.toml), [LIFE-006](../../cases/06_lifecycle_authz.toml), [LIFE-008](../../cases/06_lifecycle_authz.toml)
+- **Приклади** · [FMT-001](../../cases/01_baseline_formats.toml), [FMT-004](../../cases/01_baseline_formats.toml), [FMT-006](../../cases/01_baseline_formats.toml), [FMT-007](../../cases/01_baseline_formats.toml), [FMT-009](../../cases/01_baseline_formats.toml), [FMT-010](../../cases/01_baseline_formats.toml), [FNAME-003](../../cases/02_filenames_encoding.toml), [SEC-006](../../cases/03_spoofing_security.toml), [SEC-007](../../cases/03_spoofing_security.toml), [SCALE-002](../../cases/05_boundaries_scale.toml), [SCALE-003](../../cases/05_boundaries_scale.toml), [SCALE-006](../../cases/05_boundaries_scale.toml), [LIFE-005](../../cases/06_lifecycle_authz.toml), [LIFE-006](../../cases/06_lifecycle_authz.toml), [LIFE-008](../../cases/06_lifecycle_authz.toml)
 
 ## Публічна іконка компанії
 
@@ -26,6 +28,8 @@
 
 - **Власник** · Команда профілю компанії
 - **Доступ** · Адміністратор змінює, усі бачать опубліковане зображення
+- **Довга назва** · відхилити
+- **Видача** · дозволено показ без завантаження
 - **Результат** · Квадратні версії 64, 128 і 512 px, прозорість збережено. Узгодити кадрування, для малих джерел показати попередження про якість.
 - **Строк** · Поки іконку опубліковано. Після заміни відкликати старе посилання й очистити кеш та попередні версії за правилами видалення.
 - **Приклади** · [FMT-001](../../cases/01_baseline_formats.toml), [FMT-002](../../cases/01_baseline_formats.toml), [FMT-003](../../cases/01_baseline_formats.toml), [FMT-004](../../cases/01_baseline_formats.toml), [SEC-006](../../cases/03_spoofing_security.toml), [SEC-008](../../cases/03_spoofing_security.toml), [SCALE-002](../../cases/05_boundaries_scale.toml), [SCALE-003](../../cases/05_boundaries_scale.toml), [LIFE-003](../../cases/06_lifecycle_authz.toml)
@@ -36,9 +40,11 @@
 
 - **Власник** · Команда імпорту
 - **Доступ** · Оператор імпорту та призначений обробник у межах компанії
+- **Довга назва** · відхилити
+- **Видача** · завантаження як вкладення
 - **Результат** · Валідовані рядки й окремий звіт про помилки. Не публікувати архів.
 - **Строк** · Пропозиція для тимчасової копії без обов’язку зберігання. Через 24 год після завершення або скасування поставити на видалення. Імпортовані записи мають власні строки.
-- **Приклади** · [FMT-005](../../cases/01_baseline_formats.toml), [FMT-008](../../cases/01_baseline_formats.toml), [CORR-005](../../cases/04_corruption_bombs.toml), [SCALE-002](../../cases/05_boundaries_scale.toml), [SCALE-003](../../cases/05_boundaries_scale.toml), [SCALE-007](../../cases/05_boundaries_scale.toml), [LIFE-006](../../cases/06_lifecycle_authz.toml)
+- **Приклади** · [FMT-005](../../cases/01_baseline_formats.toml), [FMT-008](../../cases/01_baseline_formats.toml), [FMT-011](../../cases/01_baseline_formats.toml), [CORR-005](../../cases/04_corruption_bombs.toml), [SCALE-002](../../cases/05_boundaries_scale.toml), [SCALE-003](../../cases/05_boundaries_scale.toml), [SCALE-007](../../cases/05_boundaries_scale.toml), [LIFE-006](../../cases/06_lifecycle_authz.toml)
 
 ## Повідомлення
 
@@ -61,6 +67,9 @@
 | --- | --- |
 | [FMT-001](../../cases/01_baseline_formats.toml) | image, jpeg, rgb, minimal, valid |
 | [FMT-006](../../cases/01_baseline_formats.toml) | image, jpeg, orientation-6, gps |
+| [FMT-009](../../cases/01_baseline_formats.toml) | mobile, heic, heif |
+| [FMT-010](../../cases/01_baseline_formats.toml) | print, jpeg, cmyk |
+| [FMT-011](../../cases/01_baseline_formats.toml) | csv, windows-1252, iso-8859-1 |
 | [SCALE-001](../../cases/05_boundaries_scale.toml) | size, limit-minus-one |
 | [SCALE-002](../../cases/05_boundaries_scale.toml) | size, at-limit |
 | [SCALE-003](../../cases/05_boundaries_scale.toml) | size, limit-plus-one |

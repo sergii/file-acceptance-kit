@@ -14,6 +14,7 @@ declared_mime = "image/jpeg"
 decision = "by_policy:allow_extensionless"
 never_http_5xx = true
 no_stacktrace_leak = true
+expected_error_bucket = "unsupported_format"
 byte_fidelity_sha256 = true
 stored_filename_utf8_valid = true
 
@@ -53,6 +54,7 @@ declared_mime = "application/pdf"
 decision = "by_policy:max_filename_bytes"
 never_http_5xx = true
 no_stacktrace_leak = true
+expected_error_bucket = "invalid_filename"
 byte_fidelity_sha256 = true
 stored_filename_utf8_valid = true
 preserve_extension = true
@@ -71,10 +73,11 @@ upload_filename = "report.verylonginvalidextension"
 declared_mime = "application/pdf"
 
 [case.expect]
-decision = "by_allowed_mime"
+decision = "reject"
 never_http_5xx = true
 no_stacktrace_leak = true
-byte_fidelity_sha256 = true
+expected_error_bucket = "unsupported_format"
+storage_object_created = false
 
 [[case]]
 id = "FNAME-005"

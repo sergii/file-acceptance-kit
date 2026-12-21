@@ -7,7 +7,7 @@ channels = ["web", "mobile", "api"]
 access = "Автор витрати та уповноважені перевіряльники в межах компанії"
 outputs = "Фото у правильній орієнтації без GPS, прев’ю до 320 і 1200 px за довшою стороною без збільшення. Для PDF зберегти байти й показати першу сторінку окремо."
 retention = "Фінанси визначають початок відліку та строк за типом документа і країною. До погодження запуск заблоковано."
-cases = ["FMT-001", "FMT-004", "FMT-006", "FMT-007", "FNAME-003", "SEC-006", "SEC-007", "SCALE-002", "SCALE-003", "SCALE-006", "LIFE-005", "LIFE-006", "LIFE-008"]
+cases = ["FMT-001", "FMT-004", "FMT-006", "FMT-007", "FMT-009", "FMT-010", "FNAME-003", "SEC-006", "SEC-007", "SCALE-002", "SCALE-003", "SCALE-006", "LIFE-005", "LIFE-006", "LIFE-008"]
 
 [slot.brand_icon]
 title = "Публічна іконка компанії"
@@ -27,12 +27,15 @@ channels = ["web", "api"]
 access = "Оператор імпорту та призначений обробник у межах компанії"
 outputs = "Валідовані рядки й окремий звіт про помилки. Не публікувати архів."
 retention = "Пропозиція для тимчасової копії без обов’язку зберігання. Через 24 год після завершення або скасування поставити на видалення. Імпортовані записи мають власні строки."
-cases = ["FMT-005", "FMT-008", "CORR-005", "SCALE-002", "SCALE-003", "SCALE-007", "LIFE-006"]
+cases = ["FMT-005", "FMT-008", "FMT-011", "CORR-005", "SCALE-002", "SCALE-003", "SCALE-007", "LIFE-006"]
 
 # Search labels for representative cases. They do not control acceptance.
 [labels]
 FMT-001 = ["image", "jpeg", "rgb", "minimal", "valid"]
 FMT-006 = ["image", "jpeg", "orientation-6", "gps"]
+FMT-009 = ["mobile", "heic", "heif"]
+FMT-010 = ["print", "jpeg", "cmyk"]
+FMT-011 = ["csv", "windows-1252", "iso-8859-1"]
 SCALE-001 = ["size", "limit-minus-one"]
 SCALE-002 = ["size", "at-limit"]
 SCALE-003 = ["size", "limit-plus-one"]

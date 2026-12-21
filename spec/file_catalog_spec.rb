@@ -23,6 +23,18 @@ RSpec.describe "Product catalog" do
     expect(status.success?).to be(true), output
   end
 
+  it "renders a separate host catalog using the shared cases" do
+    Dir.mktmpdir("product") do |dir|
+      root = File.expand_path("..", __dir__)
+      %w[config profiles].each { |name| FileUtils.cp_r(File.join(root, name), dir) }
+      output, status = Open3.capture2e({ "FILE_KIT_PROJECT" => dir }, RbConfig.ruby, "bin/file-catalog", "--write", chdir: root)
+      expect(status.success?).to be(true), output
+      catalog = File.join(dir, "docs/files/catalog.md")
+      expect(File.read(catalog)).to include("FMT-009")
+      expect(Dir.exist?(File.join(dir, "cases"))).to be(false)
+    end
+  end
+
   it "detects a changed limit and renders it from the profile" do
     copy_catalog do |dir|
       profile = File.join(dir, "profiles/private_document.toml")

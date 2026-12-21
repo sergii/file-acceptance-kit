@@ -4,8 +4,13 @@
 ENV["BUNDLE_GEMFILE"] ||= File.expand_path("../Gemfile", __dir__)
 require "bundler/setup"
 require "tomlrb"
+require "pathname"
+require "fileutils"
 
-Dir.chdir(File.expand_path("..", __dir__))
+KIT = Pathname.new(__dir__).parent.realpath
+PROJECT = Pathname.new(ENV.fetch("FILE_KIT_PROJECT", KIT.to_s)).realpath
+Dir.chdir(PROJECT)
+GUIDE = KIT.join("docs/files/README.md").relative_path_from(PROJECT.join("docs/files"))
 OUTPUT = "docs/files/catalog.md"
 
 def table(headings, rows)
@@ -24,12 +29,18 @@ def render
     data = Tomlrb.load_file(path)
     [data.fetch("profile").fetch("id"), [path, data]]
   end
-  cases = Dir["cases/*.toml"].flat_map do |path|
-    Tomlrb.load_file(path).fetch("case").map { |item| [item.fetch("id"), path] }
+  buckets = []
+  cases = Dir[KIT.join("cases/*.toml").to_s].flat_map do |path|
+    Tomlrb.load_file(path).fetch("case").map do |item|
+      buckets << item.dig("expect", "expected_error_bucket")
+      [item.fetch("id"), Pathname.new(path).relative_path_from(PROJECT)]
+    end
   end.to_h
   config = Tomlrb.load_file("config/file_slots.toml")
   errors = Tomlrb.load_file("config/file_errors.toml").fetch("error")
-  lines = ["# Які файли можна додати", "Проєкт для обговорення · [Процес і відповідальні](README.md) · [Повідомлення](#повідомлення)",
+  missing = buckets.compact.uniq - errors.keys
+  raise "Unknown error buckets: #{missing.join(', ')}" unless missing.empty?
+  lines = ["# Які файли можна додати", "Проєкт для обговорення · [Процес і відповідальні](#{GUIDE}) · [Повідомлення](#повідомлення)",
            "Ліміти взято з профілів. Приклади тестів показують зв’язок із правилами. Результати виконання зберігаються окремо."]
   rows = config.fetch("slot").map do |id, slot|
     name = slot.fetch("profile")
@@ -40,7 +51,11 @@ def render
     title = slot.fetch("title")
     lines << "## #{title}"
     lines << "**#{id}** · [#{name}](../../#{path}) · #{slot.fetch('channels').join(', ')}"
+    overflow = { "truncate" => "скоротити зі збереженням розширення", "reject" => "відхилити" }
+    disposition = { "inline_safe" => "дозволено показ без завантаження", "attachment" => "завантаження як вкладення" }
     lines << ["- **Власник** · #{slot.fetch('owner')}", "- **Доступ** · #{slot.fetch('access')}",
+              "- **Довга назва** · #{overflow.fetch(policy.fetch('filename_overflow_policy'))}",
+              "- **Видача** · #{disposition.fetch(policy.fetch('download_disposition'))}",
               "- **Результат** · #{slot.fetch('outputs')}", "- **Строк** · #{slot.fetch('retention')}",
               "- **Приклади** · #{case_links(slot.fetch('cases'), cases)}"].join("\n")
     [title, policy.fetch("allowed_extensions").join(", "), size, policy.fetch("max_batch_files"),
@@ -70,7 +85,10 @@ end
 begin
   case ARGV
   when [] then print render
-  when ["--write"] then File.write(OUTPUT, render)
+  when ["--write"]
+    result = render
+    FileUtils.mkdir_p(File.dirname(OUTPUT))
+    File.write(OUTPUT, result)
   when ["--check"]
     abort "Stale #{OUTPUT}. Run bin/file-catalog --write" unless File.read(OUTPUT) == render
     puts "OK: #{OUTPUT} matches the profiles, cases and product configuration"

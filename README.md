@@ -2,13 +2,20 @@
 
 Version 0.1.0 · schema 1.0 · Ruby 3.2+
 
-Use the same inputs and evidence rules before and after a storage migration. The 45 catalog IDs cover formats, filenames, spoofing, corruption, size and lifecycle. Variants exercise individual filenames and payloads. An endpoint profile supplies the limits and permissions. For example, a valid PDF should pass a receipt endpoint and fail an avatar endpoint.
+Use the same inputs and evidence rules before and after a storage migration. The 48 catalog IDs cover formats, filenames, spoofing, corruption, size and lifecycle. Variants exercise individual filenames and payloads. An endpoint profile supplies the limits and permissions. For example, a valid PDF should pass a receipt endpoint and fail an avatar endpoint.
 
 ## Product decisions
 
 [Як ми працюємо з файлами](docs/files/README.md) is a Ukrainian walkthrough for product, support and engineering. Follow a receipt from a mobile upload through validation, access, retention and export. The [product catalog](docs/files/catalog.md) links three example uses to the existing profiles, error messages and representative cases.
 
 Edit [file slots](config/file_slots.toml) and [error mappings](config/file_errors.toml), then run `bin/file-catalog --write` and review the diff. Run `bin/file-catalog --check` to catch stale tables, unknown references and ambiguous error mappings. These examples document proposed product decisions. They do not change the host application or its retention settings.
+
+To keep real business decisions private, vendor the kit in your app and set `FILE_KIT_PROJECT` to a directory containing your own `config/file_slots.toml`, `config/file_errors.toml` and `profiles/*.toml`. The catalog command reads the shared cases from the kit and writes the product table under that directory. Supply the absolute profile path to the Rails loader. The kit checker validates the bundled reference files.
+
+```sh
+FILE_KIT_PROJECT="$PWD/product" bin/file-catalog --write
+FILE_KIT_PROJECT="$PWD/product" bin/file-catalog --check
+```
 
 ## Quick start
 
@@ -28,7 +35,7 @@ These commands prepare and validate the kit. No network requests are sent to an 
 | `private_document` | JPEG, PNG, WebP, PDF | `bin/generate-fixtures --max-bytes=10485760` |
 | `bulk_import` | CSV, ZIP | `bin/generate-fixtures --max-bytes=52428800 --format=csv` |
 
-Regenerate between profiles. The fast default writes 25 artifacts including three 5 MiB boundaries. Add `--scale` for 5 MiB and 50 MiB payloads and 100 distinct small batch members. A 100 x 5 MiB run reuses `load_5` with distinct request IDs. The manifest maps each generator key to a relative path, byte count and SHA-256. Long upload names are metadata and never filesystem paths.
+Regenerate between profiles. The fast default writes 31 artifacts including three 5 MiB boundaries. Add `--scale` for 5 MiB and 50 MiB payloads and 100 distinct small batch members (133 artifacts in total). A 100 x 5 MiB run reuses `load_5` with distinct request IDs. The manifest maps each generator key to a relative path, byte count and SHA-256. Long upload names are metadata and never filesystem paths.
 
 ## Repository map
 

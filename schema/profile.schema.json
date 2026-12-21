@@ -46,7 +46,9 @@
         "strip_exif_metadata",
         "require_antivirus",
         "rename_policy",
-        "purge_sla_seconds"
+        "purge_sla_seconds",
+        "filename_overflow_policy",
+        "download_disposition"
       ],
       "properties": {
         "allowed_mime_types": {
@@ -101,6 +103,30 @@
         "purge_sla_seconds": {
           "type": "integer",
           "minimum": 1
+        },
+        "filename_overflow_policy": {
+          "enum": [
+            "reject",
+            "truncate"
+          ]
+        },
+        "download_disposition": {
+          "enum": [
+            "attachment",
+            "inline_safe"
+          ]
+        },
+        "allowed_csv_encodings": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "UTF-8",
+              "Windows-1252",
+              "ISO-8859-1"
+            ]
+          },
+          "uniqueItems": true,
+          "minItems": 1
         }
       },
       "additionalProperties": false

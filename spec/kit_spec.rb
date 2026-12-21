@@ -21,7 +21,7 @@ RSpec.describe "Portable file contract" do
   end
 
   def generate(type = "png")
-    expect { Fixtures.generate(max_bytes: 1024, format: type, scale: false) }.to output(/25 fixtures/).to_stdout
+    expect { Fixtures.generate(max_bytes: 1024, format: type, scale: false) }.to output(/31 fixtures/).to_stdout
     File.read(File.join(@dir, "manifest.json"))
   end
 
@@ -78,11 +78,60 @@ RSpec.describe "Portable file contract" do
     expect(decisions(loader, "LIFE-005")).to be_empty
     private_loader = load_profile("private_document")
     expect(decisions(private_loader, "FMT-004")).to eq(%w[accept accept])
+    expect(decisions(private_loader, "FNAME-003")).to eq(%w[accept accept])
+    names = private_loader.cases.select { |item| item["id"] == "FNAME-003" }
+    expect(names.map { |item| item.dig("expect", "max_stored_filename_bytes") }).to eq([200, 200])
+    private_loader.policy["filename_overflow_policy"] = "reject"
     expect(decisions(private_loader, "FNAME-003")).to eq(%w[reject reject])
+    expect(decisions(private_loader, "FNAME-004")).to eq(["reject"])
     expect(decisions(private_loader, "LIFE-001")).to eq(["accept"])
     expect(decisions(private_loader, "LIFE-005")).to eq(["reject"])
     expect(decisions(private_loader, "SEC-007")).to eq(["reject"])
     expect(decisions(private_loader, "SEC-003")).to eq(%w[reject reject])
+  end
+
+  it "keeps orientation evidence independent from GPS evidence" do
+    generate
+    items = load_profile.cases.to_h { |item| [item["id"], item.fetch("expect")] }
+    expect(items["FMT-006"]).to include("normalize_orientation" => true, "byte_fidelity_sha256" => false)
+    expect(items["FMT-006"]).not_to have_key("strip_gps_exif")
+    expect(items["SEC-006"]).to include("strip_gps_exif" => true, "byte_fidelity_sha256" => false)
+    expect(items["SEC-006"]).not_to have_key("normalize_orientation")
+  end
+
+  it "selects an allowed AV container and still requires a scanner result" do
+    generate
+    expect(decisions(load_profile, "SEC-007")).to be_empty
+    %w[private_document bulk_import].zip(%w[av.pdf av.zip]).each do |name, carrier|
+      generate("csv") if name == "bulk_import"
+      loader = load_profile(name)
+      rows = loader.cases.select { |item| item["id"] == "SEC-007" }
+      expect(rows.size).to eq(1)
+      expect(rows.first.dig("fixture", "generator")).to eq(carrier)
+      expect(loader.allowed?(rows.first.fetch("fixture"))).to be(true)
+      expect(rows.first.fetch("expect")).to include("decision" => "reject", "require_scan_evidence" => true)
+    end
+  end
+
+  it "applies the CSV encoding allowlist and distinguishes mobile images from CMYK JPEGs" do
+    generate
+    loader = load_profile
+    expect(decisions(loader, "FMT-009")).to eq(%w[reject reject])
+    expect(decisions(loader, "FMT-010")).to eq(["accept"])
+    generate("csv")
+    loader = load_profile("bulk_import")
+    expect(decisions(loader, "FMT-011")).to eq(%w[reject reject])
+    loader.policy["allowed_csv_encodings"] << "Windows-1252"
+    expect(decisions(loader, "FMT-011")).to eq(%w[accept reject])
+  end
+
+  it "uses 101 distinct files to exceed the bulk limit by one" do
+    stub_const("Fixtures::SCALE", { "load_5" => 1024, "load_50" => 1024 })
+    expect { Fixtures.generate(max_bytes: 1024, format: "csv", scale: true) }.to output(/133 fixtures/).to_stdout
+    loader = load_profile("bulk_import")
+    item = loader.cases.find { |row| row["operation"] == "batch" }
+    paths = loader.batch_paths(item["fixture"], item.dig("expect", "batch_count"))
+    expect(paths.map { |path| Digest::SHA256.file(path).hexdigest }.uniq.length).to eq(101)
   end
 
   it "accepts a symlinked ancestor of the fixture directory" do
@@ -146,12 +195,13 @@ RSpec.describe "Portable file contract" do
       pending = value if value.is_a?(String)
       result = double(pending_message: pending)
       example = double(execution_result: result, exception: (value if value.is_a?(Exception)))
-      writer.record(item.merge("variant" => i + 1), example, 201)
+      writer.record(item.merge("variant" => i + 1), example, 201, http_verified: i != 1)
     end
     writer.write
     text = File.read(File.join(@dir, "run-images.json"))
     expect(text).not_to include("private details")
     summary = JSON.parse(text).fetch("summary")
+    expect(summary["http_verified_count"]).to eq(2)
     expect(summary["pass_rate"]).to eq(0.5)
     expect(summary["by_status"]).to eq("pass" => 1, "fail" => 1, "blocked" => 1, "skipped" => 0)
     expect(File.read(File.join(@dir, "run-images.md"))).to include("2 of 3 inputs verified")
@@ -172,6 +222,7 @@ RSpec.describe "Portable file contract" do
       ENV["RAILS_ENV"] = "production"
       app.call(env)
       ENV["RAILS_ENV"] = "test"
+      ENV["RACK_ENV"] = ""
       app.call(env.merge("HTTP_X_AUDIT_RUN_ID" => "bad\nrun"))
       app.call(env)
       expect(Appsignal).to have_received(:add_tags).once.with("audit_run_id" => "test", "audit_case_id" => "FMT-001")
