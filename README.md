@@ -1,6 +1,6 @@
 # File Handling Acceptance Specification & Audit Kit
 
-Version 0.1.0 · schema 1.0 · Ruby 3.2+
+[Version 0.2.0](docs/releases/0.2.0.md) · schema 1.0 · Ruby 3.2+ · [MIT](LICENSE)
 
 Use the same inputs and evidence rules before and after a storage migration. The 48 catalog IDs cover formats, filenames, spoofing, corruption, size and lifecycle. Variants exercise individual filenames and payloads. An endpoint profile supplies the limits and permissions. For example, a valid PDF should pass a receipt endpoint and fail an avatar endpoint.
 

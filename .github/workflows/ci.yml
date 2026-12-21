@@ -38,3 +38,26 @@ jobs:
       - run: bundle exec bin/validate-kit
       - run: bundle exec bin/file-catalog --check
       - run: bundle exec rspec
+
+  release-0-2-0:
+    needs: verify
+    if: >-
+      github.event_name == 'push' &&
+      github.repository == 'sergii/file-acceptance-kit' &&
+      github.event.before == '7f4e16c339491ba27e76832882b1d713f6de9444' &&
+      startsWith(github.event.head_commit.message, 'Release v0.2.0 (#1)')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Publish v0.2.0 at the verified merge commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/contents/docs/releases/0.2.0.md?ref=$GITHUB_SHA" \
+            --header 'Accept: application/vnd.github.raw+json' > "$RUNNER_TEMP/notes.md"
+          grep -Fxq '# File Acceptance Kit v0.2.0' "$RUNNER_TEMP/notes.md"
+          gh release create v0.2.0 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title 'File Acceptance Kit v0.2.0' --notes-file "$RUNNER_TEMP/notes.md"
