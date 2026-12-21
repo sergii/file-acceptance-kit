@@ -1,0 +1,148 @@
+[[case]]
+id = "FMT-001"
+title = "RGB JPEG and case-insensitive extensions"
+severity = "medium"
+tags = ["fmt"]
+operation = "upload"
+variants = [{ generator = "photo.jpg", upload_filename = "PHOTO.JPG", declared_mime = "image/jpeg" }, { generator = "photo.jpg", upload_filename = "photo.JpEg", declared_mime = "image/jpeg" }]
+
+[case.fixture]
+generator = "photo.jpg"
+upload_filename = "photo.jpg"
+declared_mime = "image/jpeg"
+
+[case.expect]
+decision = "by_allowed_mime"
+never_http_5xx = true
+no_stacktrace_leak = true
+byte_fidelity_sha256 = true
+
+[[case]]
+id = "FMT-002"
+title = "Transparent RGBA PNG"
+severity = "high"
+tags = ["fmt"]
+operation = "upload"
+
+[case.fixture]
+generator = "alpha.png"
+upload_filename = "transparent.png"
+declared_mime = "image/png"
+
+[case.expect]
+decision = "by_allowed_mime"
+never_http_5xx = true
+no_stacktrace_leak = true
+byte_fidelity_sha256 = true
+preserve_alpha = true
+
+[[case]]
+id = "FMT-003"
+title = "Lossless WebP"
+severity = "medium"
+tags = ["fmt"]
+operation = "upload"
+
+[case.fixture]
+generator = "pixel.webp"
+upload_filename = "pixel.webp"
+declared_mime = "image/webp"
+
+[case.expect]
+decision = "by_allowed_mime"
+never_http_5xx = true
+no_stacktrace_leak = true
+byte_fidelity_sha256 = true
+
+[[case]]
+id = "FMT-004"
+title = "Single and two-page PDF"
+severity = "high"
+tags = ["fmt"]
+operation = "upload"
+variants = [{ generator = "multi.pdf", upload_filename = "two-pages.pdf", declared_mime = "application/pdf" }]
+
+[case.fixture]
+generator = "single.pdf"
+upload_filename = "report.pdf"
+declared_mime = "application/pdf"
+
+[case.expect]
+decision = "by_allowed_mime"
+never_http_5xx = true
+no_stacktrace_leak = true
+byte_fidelity_sha256 = true
+
+[[case]]
+id = "FMT-005"
+title = "UTF-8 CSV with BOM"
+severity = "medium"
+tags = ["fmt"]
+operation = "upload"
+
+[case.fixture]
+generator = "bom.csv"
+upload_filename = "import.csv"
+declared_mime = "text/csv"
+
+[case.expect]
+decision = "by_allowed_mime"
+never_http_5xx = true
+no_stacktrace_leak = true
+byte_fidelity_sha256 = true
+
+[[case]]
+id = "FMT-006"
+title = "JPEG with orientation 6 and synthetic GPS"
+severity = "high"
+tags = ["fmt"]
+operation = "upload"
+
+[case.fixture]
+generator = "gps.jpg"
+upload_filename = "rotated.jpg"
+declared_mime = "image/jpeg"
+
+[case.expect]
+decision = "by_allowed_mime"
+never_http_5xx = true
+no_stacktrace_leak = true
+byte_fidelity_sha256 = true
+normalize_orientation = true
+strip_gps_exif = true
+
+[[case]]
+id = "FMT-007"
+title = "Password-protected PDF"
+severity = "high"
+tags = ["fmt"]
+operation = "upload"
+
+[case.fixture]
+generator = "encrypted.pdf"
+upload_filename = "protected.pdf"
+declared_mime = "application/pdf"
+
+[case.expect]
+decision = "by_policy:allow_encrypted_pdf"
+never_http_5xx = true
+no_stacktrace_leak = true
+byte_fidelity_sha256 = true
+
+[[case]]
+id = "FMT-008"
+title = "Single CSV in a valid ZIP"
+severity = "high"
+tags = ["fmt"]
+operation = "upload"
+
+[case.fixture]
+generator = "import.zip"
+upload_filename = "import.zip"
+declared_mime = "application/zip"
+
+[case.expect]
+decision = "by_allowed_mime"
+never_http_5xx = true
+no_stacktrace_leak = true
+byte_fidelity_sha256 = true

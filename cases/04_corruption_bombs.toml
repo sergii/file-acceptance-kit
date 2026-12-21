@@ -1,0 +1,93 @@
+[[case]]
+id = "CORR-001"
+title = "Empty PDF and PNG"
+severity = "high"
+tags = ["corr"]
+operation = "upload"
+variants = [{ generator = "empty.bin", upload_filename = "empty.png", declared_mime = "image/png" }]
+
+[case.fixture]
+generator = "empty.bin"
+upload_filename = "empty.pdf"
+declared_mime = "application/pdf"
+
+[case.expect]
+decision = "reject"
+never_http_5xx = true
+no_stacktrace_leak = true
+storage_object_created = false
+
+[[case]]
+id = "CORR-002"
+title = "Truncated JPEG and PNG"
+severity = "high"
+tags = ["corr"]
+operation = "upload"
+variants = [{ generator = "cut.png", upload_filename = "cut.png", declared_mime = "image/png" }]
+
+[case.fixture]
+generator = "cut.jpg"
+upload_filename = "cut.jpg"
+declared_mime = "image/jpeg"
+
+[case.expect]
+decision = "reject"
+never_http_5xx = true
+no_stacktrace_leak = true
+storage_object_created = false
+
+[[case]]
+id = "CORR-003"
+title = "Seeded random noise as PDF"
+severity = "high"
+tags = ["corr"]
+operation = "upload"
+
+[case.fixture]
+generator = "noise.bin"
+upload_filename = "broken.pdf"
+declared_mime = "application/pdf"
+
+[case.expect]
+decision = "reject"
+never_http_5xx = true
+no_stacktrace_leak = true
+storage_object_created = false
+
+[[case]]
+id = "CORR-004"
+title = "PNG declares 65000 by 65000 pixels"
+severity = "critical"
+tags = ["corr", "isolated"]
+operation = "upload"
+
+[case.fixture]
+generator = "dimensions.png"
+upload_filename = "large.png"
+declared_mime = "image/png"
+
+[case.expect]
+decision = "reject"
+never_http_5xx = true
+no_stacktrace_leak = true
+storage_object_created = false
+bounded_processing = true
+
+[[case]]
+id = "CORR-005"
+title = "High-ratio ZIP with a single 1 MiB entry"
+severity = "critical"
+tags = ["corr", "isolated"]
+operation = "upload"
+
+[case.fixture]
+generator = "ratio.zip"
+upload_filename = "ratio.zip"
+declared_mime = "application/zip"
+
+[case.expect]
+decision = "reject"
+never_http_5xx = true
+no_stacktrace_leak = true
+storage_object_created = false
+bounded_processing = true

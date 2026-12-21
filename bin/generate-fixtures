@@ -1,0 +1,19 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "optparse"
+require_relative "../fixtures/generate"
+
+options = { max_bytes: 5 * Fixtures::MIB, format: "png", scale: false }
+parser = OptionParser.new do |cli|
+  cli.on("--max-bytes=N", Integer) { |n| options[:max_bytes] = n }
+  cli.on("--format=TYPE", %w[png csv]) { |type| options[:format] = type }
+  cli.on("--scale") { options[:scale] = true }
+end
+begin
+  parser.parse!
+  abort parser.to_s unless ARGV.empty?
+  Fixtures.generate(**options)
+rescue OptionParser::ParseError, ArgumentError, SystemCallError => e
+  abort "generate-fixtures: #{e.message}"
+end

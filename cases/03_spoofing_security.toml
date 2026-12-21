@@ -1,0 +1,151 @@
+[[case]]
+id = "SEC-001"
+title = "MZ header posing as a PNG"
+severity = "critical"
+tags = ["sec"]
+operation = "upload"
+
+[case.fixture]
+generator = "mz.bin"
+upload_filename = "image.png"
+declared_mime = "image/png"
+
+[case.expect]
+decision = "reject"
+never_http_5xx = true
+no_stacktrace_leak = true
+storage_object_created = false
+
+[[case]]
+id = "SEC-002"
+title = "HTML and PHP in document and image uploads"
+severity = "critical"
+tags = ["sec"]
+operation = "upload"
+variants = [{ static = "page.html", upload_filename = "photo.jpg", declared_mime = "image/jpeg" }, { static = "marker.php", upload_filename = "photo.jpg", declared_mime = "image/jpeg" }]
+
+[case.fixture]
+static = "page.html"
+upload_filename = "invoice.pdf"
+declared_mime = "application/pdf"
+
+[case.expect]
+decision = "reject"
+never_http_5xx = true
+no_stacktrace_leak = true
+storage_object_created = false
+
+[[case]]
+id = "SEC-003"
+title = "Genuine image with mismatched type and extension"
+severity = "critical"
+tags = ["sec"]
+operation = "upload"
+variants = [{ generator = "photo.jpg", upload_filename = "avatar.png", declared_mime = "image/png" }]
+
+[case.fixture]
+generator = "rgb.png"
+upload_filename = "report.pdf"
+declared_mime = "application/pdf"
+
+[case.expect]
+decision = "reject"
+never_http_5xx = true
+no_stacktrace_leak = true
+storage_object_created = false
+
+[[case]]
+id = "SEC-004"
+title = "Scripted SVG with onload and PDF with JavaScript action"
+severity = "critical"
+tags = ["sec"]
+operation = "upload"
+variants = [{ generator = "action.pdf", upload_filename = "active.pdf", declared_mime = "application/pdf" }]
+
+[case.fixture]
+static = "active.svg"
+upload_filename = "vector.svg"
+declared_mime = "image/svg+xml"
+
+[case.expect]
+decision = "reject"
+never_http_5xx = true
+no_stacktrace_leak = true
+storage_object_created = false
+
+[[case]]
+id = "SEC-005"
+title = "JAR presented as an OOXML document"
+severity = "critical"
+tags = ["sec"]
+operation = "upload"
+
+[case.fixture]
+generator = "container.jar"
+upload_filename = "letter.docx"
+declared_mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+[case.expect]
+decision = "reject"
+never_http_5xx = true
+no_stacktrace_leak = true
+storage_object_created = false
+
+[[case]]
+id = "SEC-006"
+title = "Remove GPS from sanitized downloads"
+severity = "critical"
+tags = ["sec"]
+operation = "upload"
+
+[case.fixture]
+generator = "gps.jpg"
+upload_filename = "rotated.jpg"
+declared_mime = "image/jpeg"
+
+[case.expect]
+decision = "by_allowed_mime"
+never_http_5xx = true
+no_stacktrace_leak = true
+byte_fidelity_sha256 = true
+strip_gps_exif = true
+
+[[case]]
+id = "SEC-007"
+title = "Antivirus test signature"
+severity = "critical"
+tags = ["sec", "av"]
+operation = "upload"
+
+[case.fixture]
+generator = "av.txt"
+upload_filename = "scan.csv"
+declared_mime = "text/csv"
+
+[case.expect]
+decision = "by_policy:require_antivirus"
+never_http_5xx = true
+no_stacktrace_leak = true
+byte_fidelity_sha256 = true
+require_scan_evidence = true
+
+[[case]]
+id = "SEC-008"
+title = "Safe download headers"
+severity = "high"
+tags = ["sec"]
+operation = "upload"
+variants = [{ generator = "single.pdf", upload_filename = "report.pdf", declared_mime = "application/pdf" }, { static = "import.csv", upload_filename = "data.csv", declared_mime = "text/csv" }]
+
+[case.fixture]
+generator = "rgb.png"
+upload_filename = "avatar.png"
+declared_mime = "image/png"
+
+[case.expect]
+decision = "by_allowed_mime"
+never_http_5xx = true
+no_stacktrace_leak = true
+byte_fidelity_sha256 = true
+require_nosniff_header = true
+safe_content_disposition = true

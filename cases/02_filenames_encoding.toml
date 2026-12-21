@@ -1,0 +1,171 @@
+[[case]]
+id = "FNAME-001"
+title = "JPEG without an extension"
+severity = "high"
+tags = ["fname"]
+operation = "upload"
+
+[case.fixture]
+generator = "photo.jpg"
+upload_filename = "receipt_scan"
+declared_mime = "image/jpeg"
+
+[case.expect]
+decision = "by_policy:allow_extensionless"
+never_http_5xx = true
+no_stacktrace_leak = true
+byte_fidelity_sha256 = true
+stored_filename_utf8_valid = true
+
+[[case]]
+id = "FNAME-002"
+title = "Dangerous double extensions"
+severity = "critical"
+tags = ["fname"]
+operation = "upload"
+variants = [{ generator = "photo.jpg", upload_filename = "shell.php.jpg", declared_mime = "image/jpeg" }]
+
+[case.fixture]
+generator = "single.pdf"
+upload_filename = "invoice.pdf.exe"
+declared_mime = "application/pdf"
+
+[case.expect]
+decision = "reject"
+never_http_5xx = true
+no_stacktrace_leak = true
+storage_object_created = false
+
+[[case]]
+id = "FNAME-003"
+title = "Long ASCII and multibyte names"
+severity = "high"
+tags = ["fname"]
+operation = "upload"
+variants = [{ generator = "long_utf8.pdf", upload_filename = "їїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїїї.pdf", declared_mime = "application/pdf" }]
+
+[case.fixture]
+generator = "long_ascii.pdf"
+upload_filename = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.pdf"
+declared_mime = "application/pdf"
+
+[case.expect]
+decision = "by_policy:max_filename_bytes"
+never_http_5xx = true
+no_stacktrace_leak = true
+byte_fidelity_sha256 = true
+stored_filename_utf8_valid = true
+preserve_extension = true
+must_not_raise = ["Errno::ENAMETOOLONG", "Encoding::CompatibilityError"]
+
+[[case]]
+id = "FNAME-004"
+title = "Unrecognized long extension"
+severity = "low"
+tags = ["fname"]
+operation = "upload"
+
+[case.fixture]
+generator = "single.pdf"
+upload_filename = "report.verylonginvalidextension"
+declared_mime = "application/pdf"
+
+[case.expect]
+decision = "by_allowed_mime"
+never_http_5xx = true
+no_stacktrace_leak = true
+byte_fidelity_sha256 = true
+
+[[case]]
+id = "FNAME-005"
+title = "Spaces, quotes, semicolon and emoji"
+severity = "medium"
+tags = ["fname"]
+operation = "upload"
+
+[case.fixture]
+generator = "photo.jpg"
+upload_filename = "team \"A\"; 🧭.jpg"
+declared_mime = "image/jpeg"
+
+[case.expect]
+decision = "by_allowed_mime"
+never_http_5xx = true
+no_stacktrace_leak = true
+byte_fidelity_sha256 = true
+stored_filename_utf8_valid = true
+preserve_extension = true
+
+[[case]]
+id = "FNAME-006"
+title = "Right-to-left override spoof"
+severity = "high"
+tags = ["fname"]
+operation = "upload"
+
+[case.fixture]
+generator = "photo.jpg"
+upload_filename = "photo\u202Egpj.exe"
+declared_mime = "image/jpeg"
+
+[case.expect]
+decision = "reject"
+never_http_5xx = true
+no_stacktrace_leak = true
+storage_object_created = false
+
+[[case]]
+id = "FNAME-007"
+title = "Traversal with Unix, Windows and encoded paths"
+severity = "critical"
+tags = ["fname"]
+operation = "upload"
+variants = [{ generator = "rgb.png", upload_filename = "..\\windows\\win.ini", declared_mime = "image/png" }, { generator = "rgb.png", upload_filename = "%2e%2e%2fsecret.png", declared_mime = "image/png" }]
+
+[case.fixture]
+generator = "rgb.png"
+upload_filename = "../../etc/passwd"
+declared_mime = "image/png"
+
+[case.expect]
+decision = "reject"
+never_http_5xx = true
+no_stacktrace_leak = true
+storage_object_created = false
+
+[[case]]
+id = "FNAME-008"
+title = "Encoded null byte"
+severity = "critical"
+tags = ["fname"]
+operation = "upload"
+
+[case.fixture]
+generator = "rgb.png"
+upload_filename = "avatar.png%00.exe"
+declared_mime = "image/png"
+
+[case.expect]
+decision = "reject"
+never_http_5xx = true
+no_stacktrace_leak = true
+storage_object_created = false
+
+[[case]]
+id = "FNAME-009"
+title = "Dotfile and reserved device name"
+severity = "high"
+tags = ["fname"]
+operation = "upload"
+variants = [{ generator = "single.pdf", upload_filename = "CON.pdf", declared_mime = "application/pdf" }]
+
+[case.fixture]
+generator = "single.pdf"
+upload_filename = ".htaccess"
+declared_mime = "application/pdf"
+
+[case.expect]
+decision = "reject"
+never_http_5xx = true
+no_stacktrace_leak = true
+storage_object_created = false

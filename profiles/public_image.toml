@@ -1,0 +1,23 @@
+[profile]
+id = "public_image"
+description = "Avatars and logos"
+visibility = "public"
+
+[policy]
+allowed_mime_types = ["image/jpeg", "image/png", "image/webp"]
+allowed_extensions = ["jpg", "jpeg", "png", "webp"]
+max_file_bytes = 5242880
+max_filename_bytes = 255
+max_batch_files = 1
+allow_extensionless = false
+allow_encrypted_pdf = false
+strip_exif_metadata = true
+require_antivirus = false
+rename_policy = "preserve_extension"
+purge_sla_seconds = 86400
+
+[telemetry_budget]
+max_p95_ms = 1500
+max_queue_ms = 2000
+max_rss_delta_bytes = 8388608
+max_processing_ms = 5000

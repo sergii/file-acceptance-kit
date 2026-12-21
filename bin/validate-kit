@@ -1,0 +1,102 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+ENV["BUNDLE_GEMFILE"] ||= File.expand_path("../Gemfile", __dir__)
+require "bundler/setup"
+require "tomlrb"
+require_relative "../fixtures/generate"
+
+Dir.chdir(File.expand_path("..", __dir__))
+
+# Check the vocabulary used by the kit. Full Draft 2020-12 validation is also
+# possible independently with any JSON Schema implementation.
+def check(value, schema, location)
+  schema = @fixture if schema["$ref"]
+  valid = case schema["type"]
+          when "object" then value.is_a?(Hash)
+          when "integer" then value.is_a?(Integer) && value >= schema.fetch("minimum", -Float::INFINITY) && value <= schema.fetch("maximum", Float::INFINITY)
+          when "array" then value.is_a?(Array) && !value.empty? && value.uniq == value
+          when "boolean" then [true, false].include?(value)
+          when "string" then value.is_a?(String) && !value.empty? && (!schema["pattern"] || Regexp.new(schema["pattern"]).match?(value))
+          else true
+          end
+  valid &&= schema["enum"].include?(value) if schema.key?("enum")
+  valid &&= schema["const"] == value if schema.key?("const")
+  raise "#{location}: invalid #{value.inspect}" unless valid
+
+  if schema["type"] == "object"
+    missing = schema.fetch("required") - value.keys
+    raise "#{location}: missing #{missing.join(', ')}" unless missing.empty?
+
+    value.each do |key, item|
+      rule = schema["properties"].fetch(key) { raise "#{location}: unknown #{key}" }
+      check(item, rule, "#{location}.#{key}")
+    end
+  elsif schema["type"] == "array"
+    value.each_with_index { |item, i| check(item, schema["items"], "#{location}[#{i}]") }
+  end
+end
+
+def check_fixture(f, id)
+  raise "#{id}: use exactly one fixture source" unless (f.keys & %w[generator static]).one?
+  if f["static"]
+    path = File.join("fixtures/static", f["static"])
+    raise "#{id}: missing or unsafe #{path}" unless File.file?(path) && !File.symlink?(path)
+  end
+  f.values_at("generator", "second_generator").compact.each do |name|
+    raise "#{id}: unknown generator #{name}" unless @names.include?(name)
+  end
+  if Fixtures::SCALE.key?(f["generator"])
+    raise "#{id}: wrong load size" unless f["bytes"] == Fixtures::SCALE[f["generator"]]
+  end
+  if Fixtures::SIZES.key?(f["generator"])
+    raise "#{id}: wrong boundary delta" unless f["delta"] == Fixtures::SIZES[f["generator"]]
+  end
+end
+
+begin
+  schemas = Dir["schema/*.schema.json"].to_h do |path|
+    @path = path
+    [File.basename(path, ".schema.json"), JSON.parse(File.read(path))]
+  end
+  %w[profile case audit_report].each { |key| schemas.fetch(key).fetch("properties") }
+  @fixture = schemas["case"].fetch("$defs").fetch("fixture")
+  @names = Fixtures.names
+  ids = []
+  profiles = []
+  Dir.glob("**/*.toml", File::FNM_DOTMATCH).reject { |p| p.start_with?(".git/", ".generated/", "vendor/", ".bundle/") }.each do |path|
+    @path = path
+    doc = Tomlrb.load_file(path)
+    case path
+    when "kit.toml"
+      raise "invalid kit settings" unless doc.values_at("schema_version", "generated_dir") == ["1.0", ".generated"] && doc.fetch("kit_version").is_a?(String)
+      raise "invalid correlation headers" unless doc.fetch("headers").values_at("traceparent", "run_id", "case_id") == %w[traceparent X-Audit-Run-Id X-Audit-Case-Id]
+    when %r{\Aprofiles/}
+      check(doc, schemas["profile"], "profile")
+      id = doc.dig("profile", "id")
+      raise "duplicate profile #{id}" if profiles.include?(id)
+      profiles << id
+    when %r{\Acases/}
+      list = doc.fetch("case")
+      raise "expected [[case]] entries" unless list.is_a?(Array) && !list.empty?
+      list.each do |entry|
+        id = entry.fetch("id")
+        check(entry, schemas["case"], id)
+        raise "duplicate case #{id}" if ids.include?(id)
+        ids << id
+        [entry["fixture"], *entry["variants"]].each { |f| check_fixture(f, id) }
+      end
+    when "telemetry/assertions.toml"
+      %w[correlation opentelemetry sentry appsignal scenario].each { |key| doc.fetch(key) }
+      doc["scenario"].each { |s| raise "unsupported load generator" unless Fixtures::SCALE[s.fetch("generator")] == s.fetch("bytes_per_file") }
+    end
+  end
+  %w[kit.toml telemetry/assertions.toml].each { |p| raise "missing #{p}" unless File.file?(p) }
+  raise "empty catalog or profiles" if ids.empty? || profiles.empty?
+  Dir.glob("fixtures/static/*", File::FNM_DOTMATCH).each do |p|
+    raise "unsafe or oversized fixture #{p}" if File.symlink?(p) || (File.file?(p) && File.size(p) >= 10_000)
+  end
+  puts "OK: #{ids.size} unique cases, #{profiles.size} profiles, #{schemas.size} schemas"
+rescue StandardError => e
+  abort "#{@path}: #{e.message}"
+end

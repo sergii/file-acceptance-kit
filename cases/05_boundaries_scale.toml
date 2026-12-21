@@ -1,0 +1,144 @@
+[[case]]
+id = "SCALE-001"
+title = "One byte below limit"
+severity = "high"
+tags = ["size", "boundary"]
+operation = "upload"
+variants = [{ generator = "boundary_minus", upload_filename = "boundary_minus.csv", declared_mime = "text/csv", delta = -1 }]
+
+[case.fixture]
+generator = "boundary_minus"
+upload_filename = "boundary_minus.png"
+declared_mime = "image/png"
+delta = -1
+
+[case.expect]
+decision = "by_policy:max_file_bytes"
+never_http_5xx = true
+no_stacktrace_leak = true
+byte_fidelity_sha256 = true
+
+[[case]]
+id = "SCALE-002"
+title = "Exactly at the inclusive limit"
+severity = "high"
+tags = ["size", "boundary"]
+operation = "upload"
+variants = [{ generator = "boundary_exact", upload_filename = "boundary_exact.csv", declared_mime = "text/csv", delta = 0 }]
+
+[case.fixture]
+generator = "boundary_exact"
+upload_filename = "boundary_exact.png"
+declared_mime = "image/png"
+delta = 0
+
+[case.expect]
+decision = "by_policy:max_file_bytes"
+never_http_5xx = true
+no_stacktrace_leak = true
+byte_fidelity_sha256 = true
+
+[[case]]
+id = "SCALE-003"
+title = "Direct multipart exceeding limit without client validation"
+severity = "high"
+tags = ["size", "boundary", "direct"]
+operation = "upload"
+variants = [{ generator = "boundary_plus", upload_filename = "boundary_plus.csv", declared_mime = "text/csv", delta = 1 }]
+
+[case.fixture]
+generator = "boundary_plus"
+upload_filename = "boundary_plus.png"
+declared_mime = "image/png"
+delta = 1
+
+[case.expect]
+decision = "by_policy:max_file_bytes"
+never_http_5xx = true
+no_stacktrace_leak = true
+byte_fidelity_sha256 = true
+storage_object_created = false
+
+[[case]]
+id = "SCALE-004"
+title = "Streaming at 5 and 50 MiB"
+severity = "high"
+tags = ["size", "scale"]
+operation = "upload"
+variants = [{ generator = "load_5", bytes = 5242880, upload_filename = "load_5.csv", declared_mime = "text/csv" }, { generator = "load_50", bytes = 52428800, upload_filename = "load_50.png", declared_mime = "image/png" }, { generator = "load_50", bytes = 52428800, upload_filename = "load_50.csv", declared_mime = "text/csv" }]
+
+[case.fixture]
+generator = "load_5"
+bytes = 5242880
+upload_filename = "load_5.png"
+declared_mime = "image/png"
+
+[case.expect]
+decision = "by_policy:max_file_bytes"
+never_http_5xx = true
+no_stacktrace_leak = true
+byte_fidelity_sha256 = true
+measure_rss = true
+
+[[case]]
+id = "SCALE-005"
+title = "Concurrent independent uploads"
+severity = "high"
+tags = ["size", "scale"]
+operation = "concurrent"
+variants = [{ generator = "load_5", bytes = 5242880, upload_filename = "load_5.csv", declared_mime = "text/csv", concurrency = [10, 50, 100] }]
+
+[case.fixture]
+generator = "load_5"
+bytes = 5242880
+upload_filename = "load_5.png"
+declared_mime = "image/png"
+concurrency = [10, 50, 100]
+
+[case.expect]
+decision = "by_policy:max_file_bytes"
+never_http_5xx = true
+no_stacktrace_leak = true
+measure_rss = true
+
+[[case]]
+id = "SCALE-006"
+title = "Interrupt the request halfway"
+severity = "critical"
+tags = ["size", "isolated"]
+operation = "interrupt"
+variants = [{ generator = "boundary_exact", upload_filename = "boundary_exact.csv", declared_mime = "text/csv", delta = 0, abort_percent = 50 }]
+
+[case.fixture]
+generator = "boundary_exact"
+upload_filename = "boundary_exact.png"
+declared_mime = "image/png"
+delta = 0
+abort_percent = 50
+
+[case.expect]
+decision = "reject"
+never_http_5xx = true
+no_stacktrace_leak = true
+storage_object_created = false
+no_orphans = true
+
+[[case]]
+id = "SCALE-007"
+title = "One more part than the batch limit"
+severity = "high"
+tags = ["size"]
+operation = "batch"
+variants = [{ static = "import.csv", upload_filename = "data.csv", declared_mime = "text/csv", batch_delta = 1 }]
+
+[case.fixture]
+generator = "rgb.png"
+upload_filename = "avatar.png"
+declared_mime = "image/png"
+batch_delta = 1
+
+[case.expect]
+decision = "by_policy:max_batch_files"
+never_http_5xx = true
+no_stacktrace_leak = true
+storage_object_created = false

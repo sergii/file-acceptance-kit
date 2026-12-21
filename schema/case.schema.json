@@ -1,0 +1,255 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "case",
+  "$defs": {
+    "fixture": {
+      "type": "object",
+      "required": [
+        "upload_filename",
+        "declared_mime"
+      ],
+      "properties": {
+        "upload_filename": {
+          "type": "string",
+          "pattern": "^[^\\r\\n\\u0000]+$"
+        },
+        "declared_mime": {
+          "type": "string",
+          "pattern": "^[a-z0-9.+-]+/[a-zA-Z0-9.+-]+$"
+        },
+        "generator": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9._-]*$"
+        },
+        "static": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9._-]*$"
+        },
+        "delta": {
+          "enum": [
+            -1,
+            0,
+            1
+          ]
+        },
+        "batch_delta": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "abort_percent": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99
+        },
+        "concurrency": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "rename_to": {
+          "type": "string",
+          "minLength": 1
+        },
+        "second_generator": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9._-]*$"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "generator"
+          ]
+        },
+        {
+          "required": [
+            "static"
+          ]
+        }
+      ]
+    }
+  },
+  "type": "object",
+  "required": [
+    "id",
+    "title",
+    "severity",
+    "tags",
+    "operation",
+    "fixture",
+    "expect"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(FMT|FNAME|SEC|CORR|SCALE|LIFE)-[0-9]{3}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "severity": {
+      "enum": [
+        "critical",
+        "high",
+        "medium",
+        "low"
+      ]
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "operation": {
+      "enum": [
+        "upload",
+        "batch",
+        "concurrent",
+        "interrupt",
+        "rename",
+        "collision",
+        "replace",
+        "invalid_parent",
+        "anonymous",
+        "cross_tenant",
+        "expired_url",
+        "purge"
+      ]
+    },
+    "fixture": {
+      "$ref": "#/$defs/fixture"
+    },
+    "variants": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/fixture"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "expect": {
+      "type": "object",
+      "required": [
+        "decision",
+        "never_http_5xx",
+        "no_stacktrace_leak"
+      ],
+      "properties": {
+        "decision": {
+          "enum": [
+            "accept",
+            "reject",
+            "accept_or_clean_reject",
+            "by_allowed_mime",
+            "by_policy:allow_extensionless",
+            "by_policy:allow_encrypted_pdf",
+            "by_policy:max_filename_bytes",
+            "by_policy:require_antivirus",
+            "by_policy:max_file_bytes",
+            "by_policy:max_batch_files",
+            "by_policy:rename_policy"
+          ]
+        },
+        "never_http_5xx": {
+          "const": true
+        },
+        "no_stacktrace_leak": {
+          "const": true
+        },
+        "byte_fidelity_sha256": {
+          "type": "boolean"
+        },
+        "require_nosniff_header": {
+          "type": "boolean"
+        },
+        "safe_content_disposition": {
+          "type": "boolean"
+        },
+        "strip_gps_exif": {
+          "type": "boolean"
+        },
+        "normalize_orientation": {
+          "type": "boolean"
+        },
+        "preserve_alpha": {
+          "type": "boolean"
+        },
+        "stored_filename_utf8_valid": {
+          "type": "boolean"
+        },
+        "preserve_extension": {
+          "type": "boolean"
+        },
+        "storage_object_created": {
+          "type": "boolean"
+        },
+        "require_scan_evidence": {
+          "type": "boolean"
+        },
+        "bounded_processing": {
+          "type": "boolean"
+        },
+        "measure_rss": {
+          "type": "boolean"
+        },
+        "no_orphans": {
+          "type": "boolean"
+        },
+        "verify_content_type": {
+          "type": "boolean"
+        },
+        "both_downloadable": {
+          "type": "boolean"
+        },
+        "old_object_removed": {
+          "type": "boolean"
+        },
+        "must_not_raise": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "allowed_http_statuses": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 599
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "app_status": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 599
+        },
+        "storage_status": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 599
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

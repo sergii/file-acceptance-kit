@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "profile",
+  "type": "object",
+  "required": [
+    "profile",
+    "policy",
+    "telemetry_budget"
+  ],
+  "properties": {
+    "profile": {
+      "type": "object",
+      "required": [
+        "id",
+        "description",
+        "visibility"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "visibility": {
+          "enum": [
+            "private",
+            "public"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "policy": {
+      "type": "object",
+      "required": [
+        "allowed_mime_types",
+        "allowed_extensions",
+        "max_file_bytes",
+        "max_filename_bytes",
+        "max_batch_files",
+        "allow_extensionless",
+        "allow_encrypted_pdf",
+        "strip_exif_metadata",
+        "require_antivirus",
+        "rename_policy",
+        "purge_sla_seconds"
+      ],
+      "properties": {
+        "allowed_mime_types": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9.+-]+/[a-zA-Z0-9.+-]+$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "allowed_extensions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "max_file_bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_filename_bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_batch_files": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "allow_extensionless": {
+          "type": "boolean"
+        },
+        "allow_encrypted_pdf": {
+          "type": "boolean"
+        },
+        "strip_exif_metadata": {
+          "type": "boolean"
+        },
+        "require_antivirus": {
+          "type": "boolean"
+        },
+        "rename_policy": {
+          "enum": [
+            "preserve_extension",
+            "display_only",
+            "reencode"
+          ]
+        },
+        "purge_sla_seconds": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "telemetry_budget": {
+      "type": "object",
+      "required": [
+        "max_p95_ms",
+        "max_queue_ms",
+        "max_rss_delta_bytes",
+        "max_processing_ms"
+      ],
+      "properties": {
+        "max_p95_ms": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_queue_ms": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_rss_delta_bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_processing_ms": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

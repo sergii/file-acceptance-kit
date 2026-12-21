@@ -1,0 +1,23 @@
+[profile]
+id = "bulk_import"
+description = "CSV and ZIP imports. XLSX requires an explicit OOXML policy."
+visibility = "private"
+
+[policy]
+allowed_mime_types = ["text/csv", "application/zip"]
+allowed_extensions = ["csv", "zip"]
+max_file_bytes = 52428800
+max_filename_bytes = 255
+max_batch_files = 100
+allow_extensionless = false
+allow_encrypted_pdf = false
+strip_exif_metadata = false
+require_antivirus = true
+rename_policy = "preserve_extension"
+purge_sla_seconds = 86400
+
+[telemetry_budget]
+max_p95_ms = 8000
+max_queue_ms = 10000
+max_rss_delta_bytes = 8388608
+max_processing_ms = 30000

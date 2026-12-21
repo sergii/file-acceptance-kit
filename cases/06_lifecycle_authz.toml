@@ -1,0 +1,154 @@
+[[case]]
+id = "LIFE-001"
+title = "Rename JPEG to photo.png"
+severity = "high"
+tags = ["life"]
+operation = "rename"
+
+[case.fixture]
+generator = "photo.jpg"
+upload_filename = "photo.jpg"
+declared_mime = "image/jpeg"
+rename_to = "photo.png"
+
+[case.expect]
+decision = "by_policy:rename_policy"
+never_http_5xx = true
+no_stacktrace_leak = true
+verify_content_type = true
+
+[[case]]
+id = "LIFE-002"
+title = "Distinct uploads named report.pdf"
+severity = "high"
+tags = ["life"]
+operation = "collision"
+
+[case.fixture]
+generator = "single.pdf"
+upload_filename = "report.pdf"
+declared_mime = "application/pdf"
+second_generator = "multi.pdf"
+
+[case.expect]
+decision = "accept"
+never_http_5xx = true
+no_stacktrace_leak = true
+both_downloadable = true
+byte_fidelity_sha256 = true
+
+[[case]]
+id = "LIFE-003"
+title = "Replace an existing attachment"
+severity = "high"
+tags = ["life"]
+operation = "replace"
+
+[case.fixture]
+generator = "rgb.png"
+upload_filename = "avatar.png"
+declared_mime = "image/png"
+second_generator = "alpha.png"
+
+[case.expect]
+decision = "accept"
+never_http_5xx = true
+no_stacktrace_leak = true
+old_object_removed = true
+byte_fidelity_sha256 = true
+
+[[case]]
+id = "LIFE-004"
+title = "Parent validation fails after attachment"
+severity = "high"
+tags = ["life"]
+operation = "invalid_parent"
+
+[case.fixture]
+generator = "rgb.png"
+upload_filename = "avatar.png"
+declared_mime = "image/png"
+
+[case.expect]
+decision = "reject"
+never_http_5xx = true
+no_stacktrace_leak = true
+storage_object_created = false
+no_orphans = true
+
+[[case]]
+id = "LIFE-005"
+title = "Unauthenticated private download"
+severity = "critical"
+tags = ["life", "private"]
+operation = "anonymous"
+variants = [{ static = "import.csv", upload_filename = "data.csv", declared_mime = "text/csv" }]
+
+[case.fixture]
+generator = "rgb.png"
+upload_filename = "avatar.png"
+declared_mime = "image/png"
+
+[case.expect]
+decision = "reject"
+never_http_5xx = true
+no_stacktrace_leak = true
+allowed_http_statuses = [401, 403, 404]
+
+[[case]]
+id = "LIFE-006"
+title = "Other tenant requests private content"
+severity = "critical"
+tags = ["life", "private"]
+operation = "cross_tenant"
+variants = [{ static = "import.csv", upload_filename = "data.csv", declared_mime = "text/csv" }]
+
+[case.fixture]
+generator = "rgb.png"
+upload_filename = "avatar.png"
+declared_mime = "image/png"
+
+[case.expect]
+decision = "reject"
+never_http_5xx = true
+no_stacktrace_leak = true
+allowed_http_statuses = [401, 403, 404]
+
+[[case]]
+id = "LIFE-007"
+title = "Replay an expired signed URL"
+severity = "critical"
+tags = ["life", "private"]
+operation = "expired_url"
+variants = [{ static = "import.csv", upload_filename = "data.csv", declared_mime = "text/csv" }]
+
+[case.fixture]
+generator = "rgb.png"
+upload_filename = "avatar.png"
+declared_mime = "image/png"
+
+[case.expect]
+decision = "reject"
+never_http_5xx = true
+no_stacktrace_leak = true
+allowed_http_statuses = [401, 403, 404]
+
+[[case]]
+id = "LIFE-008"
+title = "Hard delete within purge SLA"
+severity = "critical"
+tags = ["life", "destructive"]
+operation = "purge"
+variants = [{ static = "import.csv", upload_filename = "data.csv", declared_mime = "text/csv" }]
+
+[case.fixture]
+generator = "rgb.png"
+upload_filename = "avatar.png"
+declared_mime = "image/png"
+
+[case.expect]
+decision = "accept"
+never_http_5xx = true
+no_stacktrace_leak = true
+app_status = 404
+storage_status = 404

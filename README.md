@@ -1,0 +1,49 @@
+# File Handling Acceptance Specification & Audit Kit
+
+Version 0.1.0 · schema 1.0 · Ruby 3.2+
+
+Use the same inputs and evidence rules before and after a storage migration. The 45 catalog IDs cover formats, filenames, spoofing, corruption, size and lifecycle. Variants exercise individual filenames and payloads. An endpoint profile supplies the limits and permissions. For example, a valid PDF should pass a receipt endpoint and fail an avatar endpoint.
+
+## Quick start
+
+Run in a disposable test checkout. The generator writes a standard antivirus test file to the ignored output directory. A scanner may quarantine it. Keep protection enabled and record absent evidence.
+
+```sh
+bundle install
+bin/generate-fixtures
+bundle exec bin/validate-kit
+```
+
+These commands prepare and validate the kit. No network requests are sent to an application. For the optional regression suite, run `BUNDLE_WITH=development bundle install` and `BUNDLE_WITH=development bundle exec rspec`.
+
+| Endpoint profile | Accepted formats | Materialization command |
+| --- | --- | --- |
+| `public_image` | JPEG, PNG, WebP | `bin/generate-fixtures --max-bytes=5242880` |
+| `private_document` | JPEG, PNG, WebP, PDF | `bin/generate-fixtures --max-bytes=10485760` |
+| `bulk_import` | CSV, ZIP | `bin/generate-fixtures --max-bytes=52428800 --format=csv` |
+
+Regenerate between profiles. The fast default writes 25 artifacts including three 5 MiB boundaries. Add `--scale` for 5 MiB and 50 MiB payloads and 100 distinct small batch members. A 100 x 5 MiB run reuses `load_5` with distinct request IDs. The manifest maps each generator key to a relative path, byte count and SHA-256. Long upload names are metadata and never filesystem paths.
+
+## Repository map
+
+| Location | Purpose |
+| --- | --- |
+| [CONTRACT.md](CONTRACT.md) | Six-step agent playbook, required evidence, metrics and reporting |
+| [kit.toml](kit.toml) | Version, output path and request correlation fields |
+| [cases](cases) | Shared inputs and invariant checks. Each variant replaces the full fixture. |
+| [profiles](profiles) | Edit a copy for each endpoint, including telemetry budgets |
+| [fixtures](fixtures) | Tiny inert samples and a standard-library generator |
+| [schema](schema) | JSON Schema for a parsed case, a profile and an audit report |
+| [telemetry](telemetry) | Correlation tags and three load scenarios |
+| [examples/rails-rspec](examples/rails-rspec) | Request specs, resolver, report writer and optional Rack middleware |
+| [spec](spec) | Kit regression tests |
+
+## Run an audit
+
+Give an agent the following instruction along with the target repository and isolated environment.
+
+> Follow CONTRACT.md. Inventory endpoints, bind separate profiles, materialize matching fixtures and test the observable contract. Report unavailable evidence as blocked. Produce JSON and Markdown for every endpoint and identify the highest severity failures. Use only test tenants and isolated storage.
+
+For Rails 7+, use the [RSpec integration](examples/rails-rspec/README.md). Supply auth, the multipart parameter, a download path and independent storage observations. Bind lifecycle operations to your public API. The reference runner writes both report formats under `reports/`. Other frameworks can consume the same TOML and manifest directly.
+
+Set `FILE_AUDIT=1` only in an isolated environment to correlate spans and errors by `audit_run_id` and `audit_case_id`. The client sends a W3C `traceparent`. Existing instrumentation extracts it. Check worker traces and error dashboards before declaring success. Missing telemetry stays unverified.

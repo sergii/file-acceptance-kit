@@ -1,0 +1,45 @@
+[correlation]
+trace_header = "traceparent"
+run_header = "X-Audit-Run-Id"
+case_header = "X-Audit-Case-Id"
+tags = ["audit_run_id", "audit_case_id"]
+propagate_to_workers = true
+
+[opentelemetry]
+max_rss_delta_bytes = "telemetry_budget.max_rss_delta_bytes"
+subprocess_error_spans = 0
+require_worker_span_if_queued = true
+max_processing_ms = "telemetry_budget.max_processing_ms"
+
+[sentry]
+filter = "audit_run_id:{run_id}"
+new_errors = 0
+
+[appsignal]
+max_http_p95_ms = "telemetry_budget.max_p95_ms"
+max_worker_queue_ms = "telemetry_budget.max_queue_ms"
+max_memory_delta_bytes = "telemetry_budget.max_rss_delta_bytes"
+
+[[scenario]]
+id = "LOAD-1X-5MB"
+generator = "load_5"
+files = 1
+concurrency = 1
+bytes_per_file = 5242880
+http_5xx = 0
+
+[[scenario]]
+id = "LOAD-1X-50MB"
+generator = "load_50"
+files = 1
+concurrency = 1
+bytes_per_file = 52428800
+http_5xx = 0
+
+[[scenario]]
+id = "LOAD-100X-5MB"
+generator = "load_5"
+files = 100
+concurrency = 10
+bytes_per_file = 5242880
+http_5xx = 0
