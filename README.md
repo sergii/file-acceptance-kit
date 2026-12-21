@@ -4,6 +4,12 @@ Version 0.1.0 · schema 1.0 · Ruby 3.2+
 
 Use the same inputs and evidence rules before and after a storage migration. The 45 catalog IDs cover formats, filenames, spoofing, corruption, size and lifecycle. Variants exercise individual filenames and payloads. An endpoint profile supplies the limits and permissions. For example, a valid PDF should pass a receipt endpoint and fail an avatar endpoint.
 
+## Product decisions
+
+[Як ми працюємо з файлами](docs/files/README.md) is a Ukrainian walkthrough for product, support and engineering. Follow a receipt from a mobile upload through validation, access, retention and export. The [product catalog](docs/files/catalog.md) links three example uses to the existing profiles, error messages and representative cases.
+
+Edit [file slots](config/file_slots.toml) and [error mappings](config/file_errors.toml), then run `bin/file-catalog --write` and review the diff. Run `bin/file-catalog --check` to catch stale tables, unknown references and ambiguous error mappings. These examples document proposed product decisions. They do not change the host application or its retention settings.
+
 ## Quick start
 
 Run in a disposable test checkout. The generator writes a standard antivirus test file to the ignored output directory. A scanner may quarantine it. Keep protection enabled and record absent evidence.

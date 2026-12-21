@@ -1,0 +1,81 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+ENV["BUNDLE_GEMFILE"] ||= File.expand_path("../Gemfile", __dir__)
+require "bundler/setup"
+require "tomlrb"
+
+Dir.chdir(File.expand_path("..", __dir__))
+OUTPUT = "docs/files/catalog.md"
+
+def table(headings, rows)
+  cells = [headings, Array.new(headings.size, "---"), *rows]
+  cells.map do |row|
+    "| " + row.map { |cell| cell.to_s.gsub("|", "&#124;").gsub(/\R/, " ") }.join(" | ") + " |"
+  end.join("\n")
+end
+
+def case_links(ids, paths)
+  ids.map { |id| "[#{id}](../../#{paths.fetch(id)})" }.join(", ")
+end
+
+def render
+  profiles = Dir["profiles/*.toml"].to_h do |path|
+    data = Tomlrb.load_file(path)
+    [data.fetch("profile").fetch("id"), [path, data]]
+  end
+  cases = Dir["cases/*.toml"].flat_map do |path|
+    Tomlrb.load_file(path).fetch("case").map { |item| [item.fetch("id"), path] }
+  end.to_h
+  config = Tomlrb.load_file("config/file_slots.toml")
+  errors = Tomlrb.load_file("config/file_errors.toml").fetch("error")
+  lines = ["# Які файли можна додати", "Проєкт для обговорення · [Процес і відповідальні](README.md) · [Повідомлення](#повідомлення)",
+           "Ліміти взято з профілів. Приклади тестів показують зв’язок із правилами. Результати виконання зберігаються окремо."]
+  rows = config.fetch("slot").map do |id, slot|
+    name = slot.fetch("profile")
+    path, profile = profiles.fetch(name)
+    policy = profile.fetch("policy")
+    bytes = policy.fetch("max_file_bytes")
+    size = bytes % 1_048_576 == 0 ? "#{bytes / 1_048_576} MiB" : "#{bytes} B"
+    title = slot.fetch("title")
+    lines << "## #{title}"
+    lines << "**#{id}** · [#{name}](../../#{path}) · #{slot.fetch('channels').join(', ')}"
+    lines << ["- **Власник** · #{slot.fetch('owner')}", "- **Доступ** · #{slot.fetch('access')}",
+              "- **Результат** · #{slot.fetch('outputs')}", "- **Строк** · #{slot.fetch('retention')}",
+              "- **Приклади** · #{case_links(slot.fetch('cases'), cases)}"].join("\n")
+    [title, policy.fetch("allowed_extensions").join(", "), size, policy.fetch("max_batch_files"),
+     policy.fetch("max_filename_bytes"), profile.fetch("profile").fetch("visibility"),
+     policy.fetch("require_antivirus") ? "так" : "ні"]
+  end
+  lines.insert(3, table(["Призначення", "Розширення", "На файл", "За раз", "Назва, байт UTF-8", "Видимість", "AV обов’язковий"], rows))
+  lines << "## Повідомлення"
+  lines << "Показуємо одну дію для поточної відмови. Внутрішні причини доступні лише команді. Приклади залежать від профілю."
+  seen = {}
+  messages = errors.map do |key, error|
+    reasons = error.fetch("reasons")
+    reasons.each do |reason|
+      raise "Repeated reason #{reason} in #{key} and #{seen[reason]}" if seen.key?(reason)
+      seen[reason] = key
+    end
+    [key, error.fetch("message"), reasons.join(", "), case_links(error.fetch("cases"), cases)]
+  end
+  lines << table(["Ключ", "Що бачить людина", "Внутрішні причини", "Приклади"], messages)
+  lines << "## Мітки для пошуку"
+  labels = config.fetch("labels").map { |id, tags| [case_links([id], cases), tags.join(", ")] }
+  lines << table(["Приклад", "Мітки"], labels)
+  lines << "Згенеровано з [призначень](../../config/file_slots.toml), [повідомлень](../../config/file_errors.toml) і [профілів](../../profiles). Оновлення через `bin/file-catalog --write`."
+  lines.join("\n\n") + "\n"
+end
+
+begin
+  case ARGV
+  when [] then print render
+  when ["--write"] then File.write(OUTPUT, render)
+  when ["--check"]
+    abort "Stale #{OUTPUT}. Run bin/file-catalog --write" unless File.read(OUTPUT) == render
+    puts "OK: #{OUTPUT} matches the profiles, cases and product configuration"
+  else abort "Usage: bin/file-catalog [--check | --write]"
+  end
+rescue StandardError => e
+  abort "file-catalog: #{e.message}"
+end

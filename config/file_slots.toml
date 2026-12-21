@@ -1,0 +1,38 @@
+# Proposed product uses. Endpoint limits belong exclusively to profiles/*.toml.
+[slot.receipt_scan]
+title = "Чек до витрати"
+owner = "Команда витрат і фінанси"
+profile = "private_document"
+channels = ["web", "mobile", "api"]
+access = "Автор витрати та уповноважені перевіряльники в межах компанії"
+outputs = "Фото у правильній орієнтації без GPS, прев’ю до 320 і 1200 px за довшою стороною без збільшення. Для PDF зберегти байти й показати першу сторінку окремо."
+retention = "Фінанси визначають початок відліку та строк за типом документа і країною. До погодження запуск заблоковано."
+cases = ["FMT-001", "FMT-004", "FMT-006", "FMT-007", "FNAME-003", "SEC-006", "SEC-007", "SCALE-002", "SCALE-003", "SCALE-006", "LIFE-005", "LIFE-006", "LIFE-008"]
+
+[slot.brand_icon]
+title = "Публічна іконка компанії"
+owner = "Команда профілю компанії"
+profile = "public_image"
+channels = ["web", "mobile"]
+access = "Адміністратор змінює, усі бачать опубліковане зображення"
+outputs = "Квадратні версії 64, 128 і 512 px, прозорість збережено. Узгодити кадрування, для малих джерел показати попередження про якість."
+retention = "Поки іконку опубліковано. Після заміни відкликати старе посилання й очистити кеш та попередні версії за правилами видалення."
+cases = ["FMT-001", "FMT-002", "FMT-003", "FMT-004", "SEC-006", "SEC-008", "SCALE-002", "SCALE-003", "LIFE-003"]
+
+[slot.import_source]
+title = "Вхідний пакет імпорту"
+owner = "Команда імпорту"
+profile = "bulk_import"
+channels = ["web", "api"]
+access = "Оператор імпорту та призначений обробник у межах компанії"
+outputs = "Валідовані рядки й окремий звіт про помилки. Не публікувати архів."
+retention = "Пропозиція для тимчасової копії без обов’язку зберігання. Через 24 год після завершення або скасування поставити на видалення. Імпортовані записи мають власні строки."
+cases = ["FMT-005", "FMT-008", "CORR-005", "SCALE-002", "SCALE-003", "SCALE-007", "LIFE-006"]
+
+# Search labels for representative cases. They do not control acceptance.
+[labels]
+FMT-001 = ["image", "jpeg", "rgb", "minimal", "valid"]
+FMT-006 = ["image", "jpeg", "orientation-6", "gps"]
+SCALE-001 = ["size", "limit-minus-one"]
+SCALE-002 = ["size", "at-limit"]
+SCALE-003 = ["size", "limit-plus-one"]
