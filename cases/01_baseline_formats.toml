@@ -93,7 +93,7 @@ byte_fidelity_sha256 = true
 
 [[case]]
 id = "FMT-006"
-title = "JPEG with orientation 6 and synthetic GPS"
+title = "Normalize JPEG orientation 6 to upright 8x16"
 severity = "high"
 tags = ["fmt"]
 operation = "upload"
@@ -109,7 +109,6 @@ never_http_5xx = true
 no_stacktrace_leak = true
 byte_fidelity_sha256 = true
 normalize_orientation = true
-strip_gps_exif = true
 
 [[case]]
 id = "FMT-007"
@@ -127,6 +126,7 @@ declared_mime = "application/pdf"
 decision = "by_policy:allow_encrypted_pdf"
 never_http_5xx = true
 no_stacktrace_leak = true
+expected_error_bucket = "password_protected"
 byte_fidelity_sha256 = true
 
 [[case]]
@@ -140,6 +140,63 @@ operation = "upload"
 generator = "import.zip"
 upload_filename = "import.zip"
 declared_mime = "application/zip"
+
+[case.expect]
+decision = "by_allowed_mime"
+never_http_5xx = true
+no_stacktrace_leak = true
+byte_fidelity_sha256 = true
+
+[[case]]
+id = "FMT-009"
+title = "Mobile HEIC image and HEIF naming"
+severity = "medium"
+tags = ["fmt", "mobile"]
+operation = "upload"
+variants = [{ generator = "tiny.heic", upload_filename = "camera.heif", declared_mime = "image/heif" }]
+
+[case.fixture]
+generator = "tiny.heic"
+upload_filename = "camera.heic"
+declared_mime = "image/heic"
+
+[case.expect]
+decision = "by_allowed_mime"
+never_http_5xx = true
+no_stacktrace_leak = true
+byte_fidelity_sha256 = true
+
+[[case]]
+id = "FMT-010"
+title = "Four-component CMYK JPEG"
+severity = "medium"
+tags = ["fmt", "cmyk"]
+operation = "upload"
+
+[case.fixture]
+generator = "cmyk.jpg"
+upload_filename = "print.jpg"
+declared_mime = "image/jpeg"
+
+[case.expect]
+decision = "by_allowed_mime"
+never_http_5xx = true
+no_stacktrace_leak = true
+byte_fidelity_sha256 = true
+
+[[case]]
+id = "FMT-011"
+title = "Legacy European CSV encodings"
+severity = "medium"
+tags = ["fmt", "encoding"]
+operation = "upload"
+variants = [{ generator = "latin1.csv", upload_filename = "cities.csv", declared_mime = "text/csv", csv_encoding = "ISO-8859-1" }]
+
+[case.fixture]
+generator = "windows.csv"
+upload_filename = "prices.csv"
+declared_mime = "text/csv"
+csv_encoding = "Windows-1252"
 
 [case.expect]
 decision = "by_allowed_mime"

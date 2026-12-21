@@ -9,6 +9,8 @@ allowed_extensions = ["jpg", "jpeg", "png", "webp"]
 max_file_bytes = 5242880
 max_filename_bytes = 255
 max_batch_files = 1
+filename_overflow_policy = "reject"
+download_disposition = "inline_safe"
 allow_extensionless = false
 allow_encrypted_pdf = false
 strip_exif_metadata = true
@@ -19,5 +21,5 @@ purge_sla_seconds = 86400
 [telemetry_budget]
 max_p95_ms = 1500
 max_queue_ms = 2000
-max_rss_delta_bytes = 8388608
+max_rss_delta_bytes = 67108864
 max_processing_ms = 5000

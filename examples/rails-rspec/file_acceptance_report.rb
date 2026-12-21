@@ -10,7 +10,7 @@ class FileAcceptanceReport
     @results = []
   end
 
-  def record(item, example, http_status)
+  def record(item, example, http_status, http_verified: false)
     skipped = example.execution_result.pending_message
     status = if example.exception
                "fail"
@@ -30,7 +30,8 @@ class FileAcceptanceReport
               end
     # Never copy response bodies, signed URLs or exception messages into reports.
     @results << { case_id: item["id"], variant: item["variant"], severity: item["severity"],
-                  status: status, http_status: http_status, expected: item.dig("expect", "decision"),
+                  status: status, http_status: http_status, http_verified: http_verified,
+                  expected: item.dig("expect", "decision"),
                   actual: outcome,
                   notes: skipped || (example.exception ? "Review the isolated test log" : "") }
   end
@@ -43,10 +44,12 @@ class FileAcceptanceReport
     severity = %w[critical high medium low].to_h { |key| [key, rows.count { |r| r[:severity] == key }] }
     tested = counts["pass"] + counts["fail"]
     rate = counts["pass"].fdiv(tested) if tested.positive?
-    summary = { by_status: counts, by_severity: severity, pass_rate: rate }
+    http_count = rows.count { |row| row[:http_verified] }
+    summary = { by_status: counts, by_severity: severity, pass_rate: rate, http_verified_count: http_count }
     report = @meta.merge(summary: summary, results: rows, telemetry: telemetry).compact
     lines = ["# File audit for #{@meta[:target_app]}", "", "Run #{@meta[:run_id]} / #{@meta[:profile_id]}", "",
              "#{tested} of #{rows.size} inputs verified. Pass rate #{rate ? format('%.1f%%', rate * 100) : 'N/A'}.",
+             "HTTP checks verified for #{http_count} inputs. Other evidence may still be missing.",
              counts.map { |key, n| "#{n} #{key}" }.join(", "), "",
              "## Failures and gaps", ""]
     rows.reject { |r| r[:status] == "pass" }.each do |r|

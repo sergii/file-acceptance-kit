@@ -1,0 +1,40 @@
+# Public keys and copy are safe for the client. Reasons stay server-side.
+[error.file_too_large]
+message = "Файл завеликий. Виберіть файл розміром до {max_size} включно."
+reasons = ["file_limit_exceeded", "stream_limit_exceeded"]
+cases = ["SCALE-003"]
+
+[error.unsupported_format]
+message = "Підтримуються {formats}. Виберіть файл у відповідному форматі."
+reasons = ["extension_not_allowed", "extension_missing", "mime_not_allowed"]
+cases = ["FMT-004", "FNAME-001", "FNAME-004"]
+
+[error.file_unreadable]
+message = "Файл порожній або пошкоджений. Збережіть його ще раз і повторіть спробу."
+reasons = ["empty_file", "truncated_stream", "decode_failed"]
+cases = ["CORR-001", "CORR-002", "CORR-003"]
+
+[error.password_protected]
+message = "Цей PDF захищено паролем. Якщо маєте дозвіл, надайте копію без пароля."
+reasons = ["encrypted_pdf_unsupported"]
+cases = ["FMT-007"]
+
+[error.file_rejected_security]
+message = "Файл не пройшов перевірку безпеки. Виберіть інший файл або зверніться до підтримки."
+reasons = ["content_mismatch", "active_content", "unsafe_path", "disguised_extension", "malware_detected", "pixel_budget_exceeded", "archive_limit_exceeded"]
+cases = ["SEC-001", "SEC-003", "SEC-004", "SEC-007", "FNAME-007", "CORR-004", "CORR-005"]
+
+[error.invalid_filename]
+message = "Скоротіть назву або приберіть недопустимі символи. Збережіть розширення файлу."
+reasons = ["filename_too_long", "invalid_encoding", "reserved_name"]
+cases = ["FNAME-003", "FNAME-009"]
+
+[error.too_many_files]
+message = "Забагато файлів. Зменште їх кількість до {max_batch} і повторіть спробу."
+reasons = ["batch_limit_exceeded"]
+cases = ["SCALE-007"]
+
+[error.upload_failed_retry]
+message = "Не вдалося завершити завантаження. Перевірте статус файлу й повторіть спробу, якщо потрібно."
+reasons = ["connection_lost", "storage_timeout", "processing_unavailable"]
+cases = ["SCALE-006"]

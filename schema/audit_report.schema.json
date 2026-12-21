@@ -93,6 +93,10 @@
           ],
           "minimum": 0,
           "maximum": 1
+        },
+        "http_verified_count": {
+          "type": "integer",
+          "minimum": 0
         }
       },
       "additionalProperties": false
@@ -158,6 +162,9 @@
           },
           "notes": {
             "type": "string"
+          },
+          "http_verified": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false

@@ -61,6 +61,13 @@
         "bytes": {
           "type": "integer",
           "minimum": 1
+        },
+        "csv_encoding": {
+          "enum": [
+            "UTF-8",
+            "Windows-1252",
+            "ISO-8859-1"
+          ]
         }
       },
       "additionalProperties": false,
@@ -246,6 +253,10 @@
           "type": "integer",
           "minimum": 100,
           "maximum": 599
+        },
+        "expected_error_bucket": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
         }
       },
       "additionalProperties": false

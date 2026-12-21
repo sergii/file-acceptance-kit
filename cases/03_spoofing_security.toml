@@ -52,6 +52,7 @@ declared_mime = "application/pdf"
 decision = "reject"
 never_http_5xx = true
 no_stacktrace_leak = true
+expected_error_bucket = "file_rejected_security"
 storage_object_created = false
 
 [[case]]
@@ -116,17 +117,21 @@ title = "Antivirus test signature"
 severity = "critical"
 tags = ["sec", "av"]
 operation = "upload"
+variants = [
+  { generator = "av.zip", upload_filename = "scan.zip", declared_mime = "application/zip" },
+  { generator = "av.txt", upload_filename = "scan.csv", declared_mime = "text/csv" }
+]
 
 [case.fixture]
-generator = "av.txt"
-upload_filename = "scan.csv"
-declared_mime = "text/csv"
+generator = "av.pdf"
+upload_filename = "scan.pdf"
+declared_mime = "application/pdf"
 
 [case.expect]
 decision = "by_policy:require_antivirus"
 never_http_5xx = true
 no_stacktrace_leak = true
-byte_fidelity_sha256 = true
+expected_error_bucket = "file_rejected_security"
 require_scan_evidence = true
 
 [[case]]

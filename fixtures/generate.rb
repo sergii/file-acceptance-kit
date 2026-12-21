@@ -58,12 +58,19 @@ module Fixtures
     "RIFF".b + [riff.bytesize].pack("V") + riff
   end
 
-  def pdf(pages: 1, script: false, encrypted: false)
+  def pdf(pages: 1, script: false, encrypted: false, attachment: nil)
     action = " /OpenAction << /S /JavaScript /JS (void 0) >>" if script
     kids = pages.times.map { |i| "#{i + 3} 0 R" }.join(" ")
     objects = ["<< /Type /Catalog /Pages 2 0 R#{action} >>",
                "<< /Type /Pages /Count #{pages} /Kids [#{kids}] >>"]
     pages.times { objects << "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 300] /Resources << >> >>" }
+    if attachment
+      # Keep the standard test file intact for scanners that inspect PDF attachments.
+      ref = objects.size + 1
+      objects[0] = objects[0].sub(/ >>\z/, " /Names << /EmbeddedFiles << /Names [(scan.txt) #{ref} 0 R] >> >> >>")
+      objects << "<< /Type /Filespec /F (scan.txt) /EF << /F #{ref + 1} 0 R >> >>"
+      objects << "<< /Type /EmbeddedFile /Length #{attachment.bytesize} >>\nstream\n#{attachment}\nendstream"
+    end
     if encrypted
       # Fixed Standard security dictionary for blank pages, user password "fixture".
       objects << "<< /Filter /Standard /R 3 /V 2 /Length 128 /P -3900 " \
@@ -100,8 +107,36 @@ module Fixtures
     "id,v\n1,xx" + "x" * extra + "\n" + "2,abcde\n" * rows
   end
 
+  # Fixed 8x8 solid-color codec samples. No runtime encoder is required.
+  HEIC = [<<~HEX.delete("\n")].pack("H*").freeze
+    0000001c6674797068656963000000006d696631686569636d6961660000017c6d6574610000000000000021
+    68646c720000000000000000706963740000000000000000000000000000000022696c6f6300000000444000
+    0100010000000001a0000100000000000000360000002369696e6600000000000100000015696e6665020000
+    000001000068766331000000000e7069746d000000000001000000fc69707270000000dc6970636f00000075
+    687663430103700000009000000000001ef000fcfdf8f800000f03600001001840010c01ffff037000000300
+    90000003000003001eba0240610001002942010103700000030090000003000003001ea020810596eaae9ae6
+    e021a0c08000000c80000003008462000100064401c173c18900000013636f6c726e636c780001000d000680
+    000000146973706500000000000000400000004000000028636c617000000008000000010000000800000001
+    ffffffc800000002ffffffc800000002000000107069786900000000030808080000001869706d6100000000
+    0000000100010581020305840000003e6d646174000000322801af05b2168734856d39cfd3769f41fa3c87ff
+    fe4c0957bdb976a9f45fa164f503a05de86aa6fd8609c71031b91daedec6
+  HEX
+  CMYK = [<<~HEX.delete("\n")].pack("H*").freeze
+    ffd8ffee000e41646f626500640000000002ffdb00430006040506050406060506070706080a100a0a09090a
+    140e0f0c1017141818171416161a1d251f1a1b231c1616202c20232627292a29191f2d302d283025282928ff
+    db0043010707070a080a130a0a13281a161a2828282828282828282828282828282828282828282828282828
+    282828282828282828282828282828282828282828282828ffc0001408000800080401220002110103110104
+    2200ffc400160001010100000000000000000000000000000708ffc400141001000000000000000000000000
+    00000000ffc4001501010100000000000000000000000000000608ffc4001411010000000000000000000000
+    0000000000ffda000e040100021103110400003f009d001ca45aa407ffd9
+  HEX
+
   def small
+    signature = ['X5O!P%@AP[4', '\\', 'PZX54(P^)7CC)7}', '$EICAR-', 'STANDARD-', 'ANTIVIRUS-', 'TEST-FILE!$H+H*'].join
     {
+      "tiny.heic" => HEIC, "cmyk.jpg" => CMYK,
+      "windows.csv" => "id,price\r\n1,5 €\r\n".encode("Windows-1252").b,
+      "latin1.csv" => "id,city\r\n1,München\r\n".encode("ISO-8859-1").b,
       "rgb.png" => png, "alpha.png" => png(alpha: true),
       "photo.jpg" => jpeg, "gps.jpg" => jpeg(gps: true), "pixel.webp" => webp,
       "single.pdf" => pdf, "multi.pdf" => pdf(pages: 2),
@@ -115,7 +150,7 @@ module Fixtures
       "dimensions.png" => png(dimensions: 65_000),
       "ratio.zip" => zip("bounded.txt", "x" * MIB),
       "long_ascii.pdf" => pdf, "long_utf8.pdf" => pdf,
-      "av.txt" => ['X5O!P%@AP[4', '\\', 'PZX54(P^)7CC)7}', '$EICAR-', 'STANDARD-', 'ANTIVIRUS-', 'TEST-FILE!$H+H*'].join
+      "av.txt" => signature, "av.zip" => zip("scan.txt", signature), "av.pdf" => pdf(attachment: signature)
     }
   end
 
@@ -148,7 +183,7 @@ module Fixtures
       sizes.merge!(SCALE)
       100.times do |i|
         key = format("batch_%03d.%s", i + 1, format)
-        write.call(key, sized(1024 + i, format))
+        write.call(key, sized(128 + i, format))
       end
     end
     sizes.each { |key, bytes| write.call(key, sized(bytes, format), "#{key}.#{format}") }

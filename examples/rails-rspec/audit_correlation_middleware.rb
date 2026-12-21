@@ -30,6 +30,7 @@ class AuditCorrelationMiddleware
   def enabled?
     environments = [ENV["RAILS_ENV"], ENV["RACK_ENV"]].compact
     environments << Rails.env.to_s if defined?(Rails) && Rails.respond_to?(:env)
+    environments.reject!(&:empty?)
     ENV["FILE_AUDIT"] == "1" && environments.any? &&
       environments.all? { |name| %w[test development staging].include?(name) }
   end
@@ -38,6 +39,7 @@ class AuditCorrelationMiddleware
     OpenTelemetry::Trace.current_span.add_attributes(tags) if defined?(OpenTelemetry::Trace)
     return yield unless defined?(OpenTelemetry::Baggage) && defined?(OpenTelemetry::Context)
 
+    # Jobs need host-side propagation and a span processor to copy baggage to worker spans.
     context = tags.reduce(OpenTelemetry::Context.current) do |ctx, (key, value)|
       OpenTelemetry::Baggage.set_value(key, value, context: ctx)
     end
