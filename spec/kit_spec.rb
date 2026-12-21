@@ -85,6 +85,39 @@ RSpec.describe "Portable file contract" do
     expect(decisions(private_loader, "SEC-003")).to eq(%w[reject reject])
   end
 
+  it "accepts a symlinked ancestor of the fixture directory" do
+    generate
+    Dir.mktmpdir("alias") do |base|
+      link = File.join(base, "var")
+      File.symlink(File.dirname(@dir), link)
+      stub_const("FileAcceptanceLoader::GENERATED", File.join(link, File.basename(@dir)))
+
+      path = load_profile.path_for("generator" => "photo.jpg")
+      expect(path).to eq(File.realpath(File.join(@dir, "photo.jpg")))
+    end
+  end
+
+  it "rejects a symlink replacing the fixture directory itself" do
+    generate
+    link = File.join(@dir, "redirect")
+    File.symlink(@dir, link)
+    stub_const("FileAcceptanceLoader::GENERATED", link)
+    loader = load_profile
+    expect { loader.path_for("generator" => "photo.jpg") }.to raise_error("Unsafe fixture path")
+  end
+
+  it "rejects a fixture symlink outside the directory even with matching bytes" do
+    generate
+    loader = load_profile
+    Dir.mktmpdir("outside") do |outside|
+      photo = File.join(@dir, "photo.jpg")
+      target = File.join(outside, "photo.jpg")
+      FileUtils.mv(photo, target)
+      File.symlink(target, photo)
+      expect { loader.path_for("generator" => "photo.jpg") }.to raise_error("Unsafe fixture path")
+    end
+  end
+
   it "rejects mismatched materialization and tampered bytes" do
     generate
     expect { load_profile("bulk_import") }.to raise_error(/Regenerate/)

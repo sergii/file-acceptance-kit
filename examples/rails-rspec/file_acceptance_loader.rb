@@ -44,8 +44,12 @@ class FileAcceptanceLoader
       record = manifest.fetch("fixtures").fetch(fixture.fetch("generator"))
       name = record.fetch("path")
     end
-    path = File.realpath(File.join(dir, name))
-    raise "Unsafe fixture path" unless File.dirname(path) == dir
+    # Ancestors such as /var on macOS may be aliases. Keep the fixture root fixed.
+    raise "Unsafe fixture path" if File.symlink?(dir)
+
+    root = File.realpath(dir)
+    path = File.realpath(File.join(root, name))
+    raise "Unsafe fixture path" unless File.dirname(path) == root
     return path unless record
 
     unless File.size(path) == record.fetch("bytes") && Digest::SHA256.file(path).hexdigest == record.fetch("sha256")
