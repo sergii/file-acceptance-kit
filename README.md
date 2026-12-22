@@ -37,6 +37,17 @@ These commands prepare and validate the kit. No network requests are sent to an 
 
 Regenerate between profiles. The fast default writes 31 artifacts including three 5 MiB boundaries. Add `--scale` for 5 MiB and 50 MiB payloads and 100 distinct small batch members (133 artifacts in total). A 100 x 5 MiB run reuses `load_5` with distinct request IDs. The manifest maps each generator key to a relative path, byte count and SHA-256. Long upload names are metadata and never filesystem paths.
 
+## Test sequences of operations
+
+Keep the fixed catalog as a baseline. A second, optional check explores how one attachment behaves across retries, renames, replacements and deletion. Generate the default fixtures above, then print a fixed example or a repeatable plan.
+
+```sh
+bundle exec bin/file-sequence --profile profiles/public_image.toml --scenario SEQ-001
+bundle exec bin/file-sequence --profile profiles/public_image.toml --seed 42 --steps 16
+```
+
+Both commands work offline. To check a real endpoint, collect observations with a disposable test client and pass `--evidence PATH`. [Sequence guide](docs/files/sequences.md) covers the contract, replay and how to turn a failure into a regression test. [Research and roadmap](docs/files/research.md) links engineering reports to follow-up tests.
+
 ## Repository map
 
 | Location | Purpose |
@@ -44,6 +55,7 @@ Regenerate between profiles. The fast default writes 31 artifacts including thre
 | [CONTRACT.md](CONTRACT.md) | Six-step agent playbook, required evidence, metrics and reporting |
 | [kit.toml](kit.toml) | Version, output path and request correlation fields |
 | [cases](cases) | Shared inputs and invariant checks. Each variant replaces the full fixture. |
+| [sequences](sequences) | Fixed operation sequences and input pairs from the golden catalog |
 | [profiles](profiles) | Edit a copy for each endpoint, including telemetry budgets |
 | [fixtures](fixtures) | Tiny inert samples and a standard-library generator |
 | [schema](schema) | JSON Schema for a parsed case, a profile and an audit report |

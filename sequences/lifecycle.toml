@@ -1,0 +1,23 @@
+# Use two distinct, byte-preserving fixtures of the same type from the catalog.
+# References are case ID / one-based variant, in order of preference.
+pairs = [
+  ["LIFE-008/1", "FMT-002/1"],
+  ["FMT-004/1", "FMT-004/2"],
+  ["LIFE-008/2", "FMT-005/1"],
+]
+
+[[sequence]]
+id = "SEQ-001"
+title = "Resume after interruption and repeat confirmation without duplicating the attachment"
+operations = ["start", "interrupt", "resume", "transfer", "confirm", "confirm_again", "download", "delete", "check_deleted"]
+
+[[sequence]]
+id = "SEQ-002"
+title = "Rename and replace twice without serving stale bytes"
+operations = ["start", "transfer", "confirm", "download", "rename", "download", "replace", "download", "replace", "download", "delete", "check_deleted"]
+
+[[sequence]]
+id = "SEQ-003"
+title = "Deny the other tenant before and after replacement"
+private_only = true
+operations = ["start", "transfer", "confirm", "download", "cross_tenant", "replace", "cross_tenant", "download", "delete", "check_deleted"]

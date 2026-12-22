@@ -177,7 +177,7 @@ RSpec.describe "Portable file contract" do
 
   it "catches duplicated IDs and missing generators before any request" do
     root = FileAcceptanceLoader::ROOT
-    %w[kit.toml schema cases profiles telemetry fixtures bin].each { |name| FileUtils.cp_r(File.join(root, name), @dir) }
+    %w[kit.toml schema cases profiles telemetry fixtures bin lib sequences].each { |name| FileUtils.cp_r(File.join(root, name), @dir) }
     cases = File.join(@dir, "cases", "01_baseline_formats.toml")
     contents = File.read(cases)
     { 'FMT-002' => ['FMT-001', /duplicate case/], 'photo.jpg' => ['absent.jpg', /unknown generator/] }.each do |from, (to, error)|

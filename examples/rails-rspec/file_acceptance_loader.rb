@@ -21,9 +21,11 @@ class FileAcceptanceLoader
     raise "Regenerate fixtures: bin/generate-fixtures --max-bytes=#{limit} --format=#{type}"
   end
 
-  def cases
+  def cases(only: nil)
     Dir[File.join(ROOT, "cases/*.toml")].sort.flat_map do |path|
       Tomlrb.load_file(path).fetch("case").flat_map do |entry|
+        next [] if only && !only.include?(entry.fetch("id"))
+
         inputs = [entry.fetch("fixture"), *entry["variants"]]
         if entry.dig("expect", "decision") == "by_policy:require_antivirus"
           next [] unless policy.fetch("require_antivirus")
