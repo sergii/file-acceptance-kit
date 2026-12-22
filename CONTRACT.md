@@ -47,6 +47,12 @@ Use one run ID, the stable case ID and a unique request span ID. Record the inpu
 
 Use browser checks for progress, cancellation, actionable copy and retry. Rack mocks can buffer entire requests. Measure production-like memory and streaming only from a separate client observing a dedicated server. Missing evidence cannot pass. Reconcile references after each rejected operation and at teardown. Preserve no customer data or signed links.
 
+### Optional stateful checks
+
+For endpoints supporting staged uploads, run the [sequence contract](docs/files/sequences.md) after the baseline. In a fresh isolated scope per trace, start with SEQ-001 and SEQ-002. Include SEQ-003 for private endpoints. Sample seeds 0 through 9 at 16 steps as an initial exploration budget. Keep the seed, plan, application and kit revisions, profile and first failing step. Always reconcile test objects in teardown, even after a stopped trace. Promote reproducible defects to fixed sequences.
+
+Report sequence results separately as plan IDs and pass/fail/blocked totals. The audit JSON schema and case pass rate cover the original catalog only. Never count a generated plan or a synthetic run as application evidence.
+
 ## 5. Correlate telemetry and calculate metrics
 
 Use [telemetry/assertions.toml](telemetry/assertions.toml). Filter Sentry, AppSignal and OpenTelemetry by the run ID, then case and trace. An authorized MCP connector or a read-only export works. Propagate audit tags to jobs, wait for the queue and ingestion lag, and check dropped spans, retries, OOM restarts, subprocess exits and repeated queries. Compare query counts per file at equal concurrency. Record sampling and unavailable signals. A missing worker span is inconclusive unless instrumentation is known complete.

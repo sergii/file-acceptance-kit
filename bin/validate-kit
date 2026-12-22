@@ -5,6 +5,7 @@ ENV["BUNDLE_GEMFILE"] ||= File.expand_path("../Gemfile", __dir__)
 require "bundler/setup"
 require "tomlrb"
 require_relative "../fixtures/generate"
+require_relative "../lib/file_sequence"
 
 Dir.chdir(File.expand_path("..", __dir__))
 
@@ -62,6 +63,7 @@ begin
   %w[profile case audit_report].each { |key| schemas.fetch(key).fetch("properties") }
   @fixture = schemas["case"].fetch("$defs").fetch("fixture")
   @names = Fixtures.names
+  refs = []
   ids = []
   profiles = []
   Dir.glob("**/*.toml", File::FNM_DOTMATCH).reject { |p| p.start_with?(".git/", ".generated/", "vendor/", ".bundle/") }.each do |path|
@@ -84,7 +86,10 @@ begin
         check(entry, schemas["case"], id)
         raise "duplicate case #{id}" if ids.include?(id)
         ids << id
-        [entry["fixture"], *entry["variants"]].each { |f| check_fixture(f, id) }
+        [entry["fixture"], *entry["variants"]].each.with_index(1) do |fixture, variant|
+          check_fixture(fixture, id)
+          refs << "#{id}/#{variant}"
+        end
       end
     when "telemetry/assertions.toml"
       %w[correlation opentelemetry sentry appsignal scenario].each { |key| doc.fetch(key) }
@@ -96,7 +101,10 @@ begin
   Dir.glob("fixtures/static/*", File::FNM_DOTMATCH).each do |p|
     raise "unsafe or oversized fixture #{p}" if File.symlink?(p) || (File.file?(p) && File.size(p) >= 10_000)
   end
-  puts "OK: #{ids.size} unique cases, #{profiles.size} profiles, #{schemas.size} schemas"
+  @path = "sequences/lifecycle.toml"
+  catalog = Tomlrb.load_file(@path)
+  FileSequence.validate!(catalog, refs)
+  puts "OK: #{ids.size} unique cases, #{profiles.size} profiles, #{schemas.size} schemas, #{catalog.fetch('sequence').size} sequences"
 rescue StandardError => e
   abort "#{@path}: #{e.message}"
 end

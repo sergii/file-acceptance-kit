@@ -1,0 +1,39 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+ENV["BUNDLE_GEMFILE"] ||= File.expand_path("../Gemfile", __dir__)
+require "bundler/setup"
+require "optparse"
+require_relative "../examples/rails-rspec/file_acceptance_loader"
+require_relative "../lib/file_sequence"
+require_relative "../lib/sequence_verifier"
+
+profile = nil
+evidence = nil
+options = {}
+parser = OptionParser.new do |cli|
+  cli.banner = "Usage: bin/file-sequence --profile PATH (--scenario SEQ-001 | --seed N [--steps N]) [--evidence PATH]"
+  cli.on("--profile PATH", "Profile TOML") { |value| profile = File.expand_path(value) }
+  cli.on("--scenario ID", "Run a fixed sequence") { |value| options[:scenario] = value }
+  cli.on("--seed N", OptionParser::DecimalInteger, "Replayable generator seed") { |value| options[:seed] = value }
+  cli.on("--steps N", OptionParser::DecimalInteger, "Generated steps before mandatory cleanup") { |value| options[:steps] = value }
+  cli.on("--evidence PATH", "Check observations instead of printing the plan") { |value| evidence = value }
+end
+
+begin
+  parser.parse!
+  abort parser.to_s unless profile && ARGV.empty? && (!options[:steps] || options[:seed])
+  loader = FileAcceptanceLoader.new(profile)
+  plan = FileSequence.new(loader).plan(**options)
+  unless evidence
+    puts JSON.pretty_generate(plan)
+    exit 0
+  end
+  result = SequenceVerifier.verify(plan, JSON.parse(File.read(evidence)))
+  puts JSON.pretty_generate(result)
+  exit({ "pass" => 0, "fail" => 1, "blocked" => 2 }.fetch(result["status"]))
+rescue JSON::ParserError
+  abort "Invalid JSON input"
+rescue StandardError => e
+  abort e.message
+end
